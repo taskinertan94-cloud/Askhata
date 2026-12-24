@@ -97,7 +97,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V0.6a | Altay"
+ hint.text = "ASHKARA V0.7b | Altay"
  hint.position = Vector2(350,400)
  stick = pad(ui,"",Vector2(30,245),110)
  knob = pad(ui,"",Vector2(65,280),40)
@@ -146,9 +146,10 @@ func spawn():
  var tag = Label3D.new()
  tag.name = "EnemyTag"
  tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
- tag.position = Vector3(0,0.65,0)
+ tag.position = Vector3(0,1.05,0)
  tag.font_size = 36
- tag.pixel_size = 0.006
+ tag.pixel_size = 0.012
+ tag.no_depth_test = true
  tag.modulate = Color("#f3c6a0")
  e.add_child(tag)
  foes.append(e)
@@ -180,7 +181,10 @@ func _process(delta):
  knob.position = Vector2(65,280)+movement*35
  attack_pad.modulate = Color(1,0.7,0.4) if attack_finger != -1 else Color.WHITE
  swing = maxf(0,swing-delta*4)
- hero.rotation_degrees.z = sin(swing*PI)*20
+ hero.rotation_degrees.z = 0
+ var sword = hero.get_node_or_null("SwordPivot") as Node3D
+ if sword:
+  sword.rotation.y = -0.5 + sin(swing*PI)*2.2
  for tree in trees:
   var offset = tree.position-hero.position
   tree.visible = not (offset.x > -0.5 and offset.z > -0.5 and Vector2(offset.x,offset.z).length() < 5)
@@ -216,6 +220,7 @@ func _process(delta):
    tag.text = "Kurt | Lv %d\n%d/%d" % [level,int(health[e]),35+level*8]
   hit_time[e] -= delta
   if d <= 1.6 and hit_time[e] <= 0:
+   play_model(e,["attack","bite"])
    hp -= 7
    hit_time[e] = 1.4
  if hp <= 0:
@@ -228,6 +233,7 @@ func _process(delta):
  status.text = "ALP | Lv %d | HP %d | XP %d/%d\nAltın %d | Cevher %d | Silah +%d" % [level,int(hp),xp,level*100,gold,ore,upgrade]
 func strike(radius: float, damage: float):
  swing = 1.0
+ play_model(hero,["attack","slash","sword"])
  var ring = TorusMesh.new()
  ring.inner_radius = radius*0.85
  ring.outer_radius = radius
@@ -322,6 +328,9 @@ func build_wolf(p: Node3D):
  var tail = part(p,Vector3(0,-0.38,-0.83),Vector3(0.19,0.20,0.65),fur,true)
  tail.rotation.x = -0.45
 func animate_legs(p: Node3D, phase: float, amplitude: float):
+ if p != hero or swing <= 0:
+  if p == hero or float(hit_time.get(p,0)) < 1.0:
+   play_model(p,["run","walk","trot"] if amplitude > 0 else ["idle"])
  for child in p.get_children():
   if child.is_in_group("animated_legs"):
    child.rotation.x = sin(phase)*amplitude*float(child.get_meta("phase"))
@@ -337,4 +346,26 @@ func attach_asset(parent: Node3D, path: String) -> bool:
   return false
  parent.add_child(model)
  model.position.y = -1.0
+ model.scale = Vector3.ONE * (0.58 if parent == hero else 0.48)
+ if parent == hero:
+  var pivot = Node3D.new()
+  pivot.name = "SwordPivot"
+  parent.add_child(pivot)
+  pivot.position = Vector3(0.33,-0.12,0.12)
+  part(pivot,Vector3(0,0,0.42),Vector3(0.07,0.07,0.8),Color("#b9c5cf"))
+  part(pivot,Vector3(0,0,0.04),Vector3(0.24,0.09,0.09),Color("#b18a43"))
+ var players = model.find_children("*","AnimationPlayer",true,false)
+ if not players.is_empty():
+  parent.set_meta("animator",players[0])
+  play_model(parent,["idle"])
  return true
+func play_model(p: Node3D, choices: Array):
+ if not p.has_meta("animator"): return
+ var a = p.get_meta("animator") as AnimationPlayer
+ if not is_instance_valid(a): return
+ for choice in choices:
+  for clip in a.get_animation_list():
+   if String(clip).to_lower().contains(choice):
+    if a.current_animation != clip or not a.is_playing():
+     a.play(clip,0.12)
+    return
