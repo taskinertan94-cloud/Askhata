@@ -28,6 +28,30 @@ jobs:
           unzip -q /tmp/templates.zip -d /tmp
           mkdir -p "$HOME/.local/share/godot/export_templates"
           mv /tmp/templates "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+      - name: Import licensed animated models
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/trebeljahr/quaternius-showcase.git /tmp/models
+          cd /tmp/models
+          git sparse-checkout set public/glb
+          python3 - "$GITHUB_WORKSPACE/godot-source/godot/assets" <<'PY'
+          import pathlib, shutil, sys, struct, json
+          out=pathlib.Path(sys.argv[1]); out.mkdir(parents=True,exist_ok=True)
+          files=list(pathlib.Path("public/glb").rglob("*.glb"))
+          for name, target in [("wolf","wolf"),("knight","alp")]:
+              candidates=[p for p in files if p.stem.lower()==name or p.stem.lower().startswith(name+"_")]
+              candidates=[p for p in candidates if not any(x in p.stem.lower() for x in ("helmet","sword","shield"))]
+              def score(p):
+                  try:
+                      with p.open("rb") as f:
+                          f.read(12); n,t=struct.unpack("<II",f.read(8)); d=json.loads(f.read(n))
+                      return (len(d.get("animations",[])),len(d.get("skins",[])),p.stat().st_size)
+                  except Exception: return (0,0,0)
+              if not candidates: raise RuntimeError("Missing "+name)
+              chosen=max(candidates,key=score)
+              if score(chosen)[0]==0: raise RuntimeError("No animations: "+str(chosen))
+              print(chosen,score(chosen))
+              shutil.copyfile(chosen,out/(target+".glb"))
+          PY
       - name: Stage existing site and export preview
         run: |
           mkdir -p /tmp/site
@@ -41,6 +65,7 @@ jobs:
           cp -a /tmp/site/godot-preview /tmp/site/godot-v04a
           cp -a /tmp/site/godot-preview /tmp/site/godot-v05a
           cp -a /tmp/site/godot-preview /tmp/site/godot-v06a
+          cp -a /tmp/site/godot-preview /tmp/site/godot-v07
       - uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/site
