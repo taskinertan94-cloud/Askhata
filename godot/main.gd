@@ -40,6 +40,17 @@ func _ready():
  var ground_mat = ShaderMaterial.new()
  ground_mat.shader = shader
  floor_mesh.material_override = ground_mat
+ if ResourceLoader.exists("res://assets/forest_diff.jpg"):
+  var textured = StandardMaterial3D.new()
+  textured.albedo_texture = load("res://assets/forest_diff.jpg")
+  textured.uv1_triplanar = true
+  textured.uv1_world_triplanar = true
+  textured.uv1_scale = Vector3(0.45,0.45,0.45)
+  textured.roughness = 0.95
+  if ResourceLoader.exists("res://assets/forest_normal.jpg"):
+   textured.normal_enabled = true
+   textured.normal_texture = load("res://assets/forest_normal.jpg")
+  floor_mesh.material_override = textured
  hero = shape(CapsuleMesh.new(),Vector3(0,1,0),Color("#c3a675"))
  hero.material_override = invisible_material()
  if not attach_asset(hero,"res://assets/alp.glb"):
@@ -59,7 +70,12 @@ func _ready():
  env.environment.background_color = Color("#536476")
  env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
  env.environment.ambient_light_color = Color("#aab9c8")
- env.environment.ambient_light_energy = 0.7
+ env.environment.ambient_light_energy = 0.52
+ sun.light_color = Color("#f4dfbc")
+ sun.light_energy = 0.85
+ env.environment.fog_enabled = true
+ env.environment.fog_light_color = Color("#62766d")
+ env.environment.fog_density = 0.012
  add_child(env)
  for i in range(80):
   var p = Vector3(randf_range(-45,45),0,randf_range(-45,45))
@@ -97,7 +113,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V0.7b | Altay"
+ hint.text = "ASHKARA V0.8a | Altay"
  hint.position = Vector2(350,400)
  stick = pad(ui,"",Vector2(30,245),110)
  knob = pad(ui,"",Vector2(65,280),40)
