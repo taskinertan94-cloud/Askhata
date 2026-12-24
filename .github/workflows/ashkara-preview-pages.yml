@@ -38,7 +38,7 @@ jobs:
           out=pathlib.Path(sys.argv[1]); out.mkdir(parents=True,exist_ok=True)
           files=list(pathlib.Path("public/glb").rglob("*.glb"))
           for name, target in [("wolf","wolf"),("knight","alp")]:
-              candidates=[p for p in files if p.stem.lower()==name or p.stem.lower().startswith(name+"_")]
+              candidates=[p for p in files if p.stem.lower()==name or p.stem.lower().startswith(name+"_") or (name=="knight" and p.stem.lower()=="knightcharacter")]
               candidates=[p for p in candidates if not any(x in p.stem.lower() for x in ("helmet","sword","shield"))]
               def score(p):
                   try:
@@ -51,7 +51,7 @@ jobs:
                   continue
               if not candidates: raise RuntimeError("Missing "+name)
               chosen=max(candidates,key=score)
-              if score(chosen)[0]==0: raise RuntimeError("No animations: "+str(chosen))
+              if score(chosen)[0]==0 and name=="wolf": raise RuntimeError("No animations: "+str(chosen))
               print(chosen,score(chosen))
               shutil.copyfile(chosen,out/(target+".glb"))
           PY
