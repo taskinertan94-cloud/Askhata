@@ -79,7 +79,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V0.3.1 | Altay"
+ hint.text = "ASHKARA V0.3.2 | Altay"
  hint.position = Vector2(350,400)
  stick = pad(ui,"◯",Vector2(30,245),110)
  knob = pad(ui,"●",Vector2(65,280),40)
@@ -120,6 +120,9 @@ func spawn():
  health[e] = 35+level*8
  hit_time[e] = 0.0
 func _input(event):
+ if event is InputEventScreenDrag and event.index == finger:
+  movement = ((event.position-origin)/45.0).limit_length()
+  if movement.length() < 0.08: movement = Vector2.ZERO
  if event is InputEventScreenTouch and not event.pressed:
   if event.index == finger:
    finger = -1
@@ -137,9 +140,7 @@ func _unhandled_input(event):
     finger = -1
     movement = Vector2.ZERO
    if event.index == attack_finger: attack_finger = -1
- if event is InputEventScreenDrag and event.index == finger:
-  movement = ((event.position-origin)/45.0).limit_length()
-  if movement.length() < 0.08: movement = Vector2.ZERO
+
 func _process(delta):
  knob.position = Vector2(65,280)+movement*35
  attack_pad.modulate = Color(1,0.7,0.4) if attack_finger != -1 else Color.WHITE
@@ -152,7 +153,9 @@ func _process(delta):
  skill_cd -= delta
  var m = movement + Input.get_vector("ui_left","ui_right","ui_up","ui_down")
  m = m.limit_length()
- var direction = Vector3(m.x+m.y,0,-m.x+m.y).normalized()*m.length()
+ var right = Vector3(1,0,-1).normalized()
+ var down = Vector3(1,0,1).normalized()
+ var direction = right*m.x + down*m.y
  hero.position += direction*5*delta
  hero.position.x = clampf(hero.position.x,-48,48)
  hero.position.z = clampf(hero.position.z,-48,48)
