@@ -1,0 +1,169 @@
+extends Node3D
+var hero: MeshInstance3D
+var camera: Camera3D
+var foes: Array[MeshInstance3D] = []
+var health := {}
+var hit_time := {}
+var hp := 100.0
+var gold := 0
+var ore := 0
+var xp := 0
+var level := 1
+var upgrade := 0
+var movement := Vector2.ZERO
+var finger := -1
+var attack_finger := -1
+var origin := Vector2.ZERO
+var cooldown := 0.0
+var skill_cd := 0.0
+var status: Label
+func _ready():
+ var file = FileAccess.open("user://save.json", FileAccess.READ)
+ if file:
+  var d = JSON.parse_string(file.get_as_text())
+  if d is Dictionary:
+   gold = int(d.get("gold",0))
+   ore = int(d.get("ore",0))
+   xp = int(d.get("xp",0))
+   level = maxi(1,int(d.get("level",1)))
+   upgrade = int(d.get("upgrade",0))
+ var ground = BoxMesh.new()
+ ground.size = Vector3(100,0.2,100)
+ shape(ground,Vector3(0,-0.1,0),Color("#394b32"))
+ hero = shape(CapsuleMesh.new(),Vector3(0,1,0),Color("#c3a675"))
+ camera = Camera3D.new()
+ add_child(camera)
+ camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+ camera.size = 16
+ camera.current = true
+ var sun = DirectionalLight3D.new()
+ add_child(sun)
+ sun.rotation_degrees = Vector3(-55,-35,0)
+ sun.shadow_enabled = true
+ var env = WorldEnvironment.new()
+ env.environment = Environment.new()
+ env.environment.background_mode = Environment.BG_COLOR
+ env.environment.background_color = Color("#536476")
+ env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+ env.environment.ambient_light_color = Color("#aab9c8")
+ env.environment.ambient_light_energy = 0.7
+ add_child(env)
+ for i in range(80):
+  var p = Vector3(randf_range(-45,45),0,randf_range(-45,45))
+  if p.length() < 5: continue
+  var trunk = CylinderMesh.new()
+  trunk.height = 3
+  trunk.top_radius = 0.18
+  trunk.bottom_radius = 0.35
+  shape(trunk,p+Vector3.UP*1.5,Color("#59422f"))
+  var crown = SphereMesh.new()
+  crown.radius = 1.5
+  crown.height = 3.5
+  shape(crown,p+Vector3.UP*3.7,Color("#24452d"))
+ for i in range(12): spawn()
+ var ui = CanvasLayer.new()
+ add_child(ui)
+ status = Label.new()
+ ui.add_child(status)
+ status.position = Vector2(18,12)
+ button(ui,"Gök Darbesi",Vector2(790,20),func():
+  if skill_cd <= 0:
+   skill_cd = 8
+   strike(6,35+upgrade*5))
+ button(ui,"Demirci",Vector2(650,20),forge)
+ var hint = Label.new()
+ ui.add_child(hint)
+ hint.position = Vector2(18,390)
+ hint.text = "Sol: hareket | Sağ alt: saldırı"
+func button(ui: CanvasLayer, title: String, pos: Vector2, action: Callable):
+ var b = Button.new()
+ ui.add_child(b)
+ b.text = title
+ b.position = pos
+ b.size = Vector2(130,50)
+ b.pressed.connect(action)
+func shape(mesh: Mesh, pos: Vector3, color: Color) -> MeshInstance3D:
+ var obj = MeshInstance3D.new()
+ obj.mesh = mesh
+ var mat = StandardMaterial3D.new()
+ mat.albedo_color = color
+ obj.material_override = mat
+ add_child(obj)
+ obj.position = pos
+ return obj
+func spawn():
+ var angle = randf()*TAU
+ var distance = randf_range(9,24)
+ var e = shape(CapsuleMesh.new(),Vector3(cos(angle)*distance,1,sin(angle)*distance),Color("#873e32"))
+ foes.append(e)
+ health[e] = 35+level*8
+ hit_time[e] = 0.0
+func _unhandled_input(event):
+ if event is InputEventScreenTouch:
+  if event.pressed:
+   if event.position.x < 440 and finger == -1:
+    finger = event.index
+    origin = event.position
+   elif event.position.y > 100: attack_finger = event.index
+  else:
+   if event.index == finger:
+    finger = -1
+    movement = Vector2.ZERO
+   if event.index == attack_finger: attack_finger = -1
+ if event is InputEventScreenDrag and event.index == finger:
+  movement = ((event.position-origin)/75).limit_length()
+func _process(delta):
+ cooldown -= delta
+ skill_cd -= delta
+ var m = movement + Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+ m = m.limit_length()
+ var direction = Vector3(m.x-m.y,0,m.x+m.y).normalized()*m.length()
+ hero.position += direction*5*delta
+ hero.position.x = clampf(hero.position.x,-48,48)
+ hero.position.z = clampf(hero.position.z,-48,48)
+ if (attack_finger != -1 or Input.is_key_pressed(KEY_SPACE)) and cooldown <= 0:
+  cooldown = 0.65
+  strike(3,14+upgrade*4)
+ for e in foes:
+  var d = e.position.distance_to(hero.position)
+  if d < 12 and d > 1.5: e.position = e.position.move_toward(hero.position,2.1*delta)
+  hit_time[e] -= delta
+  if d <= 1.6 and hit_time[e] <= 0:
+   hp -= 7
+   hit_time[e] = 1.4
+ if hp <= 0:
+  hp = 100
+  hero.position = Vector3(0,1,0)
+  gold = maxi(0,gold-10)
+  save_game()
+ camera.position = hero.position+Vector3(10,15,10)
+ camera.look_at(hero.position)
+ status.text = "ALP | Lv %d | HP %d | XP %d/%d\nAltın %d | Cevher %d | Silah +%d" % [level,int(hp),xp,level*100,gold,ore,upgrade]
+func strike(radius: float, damage: float):
+ for i in range(foes.size()-1,-1,-1):
+  var e = foes[i]
+  if e.position.distance_to(hero.position)>radius: continue
+  health[e] -= damage
+  if health[e]<=0:
+   foes.remove_at(i)
+   health.erase(e)
+   hit_time.erase(e)
+   e.queue_free()
+   gold += 5
+   ore += 1
+   xp += 12
+   if xp >= level*100:
+    xp -= level*100
+    level += 1
+   save_game()
+ while foes.size()<12: spawn()
+func forge():
+ var cost = 10+upgrade*5
+ if upgrade<20 and gold>=cost and ore>=int(cost/2.0):
+  gold -= cost
+  ore -= int(cost/2.0)
+  upgrade += 1
+  save_game()
+func save_game():
+ var f = FileAccess.open("user://save.json",FileAccess.WRITE)
+ if f: f.store_string(JSON.stringify({"gold":gold,"ore":ore,"xp":xp,"level":level,"upgrade":upgrade}))
