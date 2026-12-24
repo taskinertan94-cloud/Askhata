@@ -1,0 +1,36 @@
+name: ASHKARA iOS project export
+on:
+  push:
+    branches: [ashkara-godot]
+    paths:
+      - 'godot/export_presets.cfg'
+      - '.github/workflows/godot-ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and templates
+        run: |
+          BASE=https://github.com/godotengine/godot/releases/download/4.4.1-stable
+          curl -fL --retry 3 "$BASE/Godot_v4.4.1-stable_macos.universal.zip" -o editor.zip
+          unzip -q editor.zip
+          curl -fL --retry 3 "$BASE/Godot_v4.4.1-stable_export_templates.tpz" -o templates.zip
+          unzip -q templates.zip
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates"
+          mv templates "$HOME/Library/Application Support/Godot/export_templates/4.4.1.stable"
+      - name: Import and export unsigned Xcode project
+        run: |
+          mkdir -p build/ios
+          Godot.app/Contents/MacOS/Godot --headless --path godot --editor --import --quit
+          Godot.app/Contents/MacOS/Godot --headless --path godot --export-debug iOS "$PWD/build/ios/ASHKARA.zip"
+          test -s build/ios/ASHKARA.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASHKARA-unsigned-Xcode
+          path: build/ios/
+          if-no-files-found: error
