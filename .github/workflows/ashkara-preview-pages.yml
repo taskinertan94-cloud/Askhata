@@ -53,3 +53,5 @@ jobs:
         uses: actions/deploy-pages@v4
 
 # Publish V0.3 controls and camera update
+
+# Publish V0.3.1 joystick direction fix
