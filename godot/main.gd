@@ -42,11 +42,12 @@ func _ready():
  floor_mesh.material_override = ground_mat
  hero = shape(CapsuleMesh.new(),Vector3(0,1,0),Color("#c3a675"))
  hero.material_override = invisible_material()
- build_alp(hero)
+ if not attach_asset(hero,"res://assets/alp.glb"):
+  build_alp(hero)
  camera = Camera3D.new()
  add_child(camera)
  camera.projection = Camera3D.PROJECTION_ORTHOGONAL
- camera.size = 16
+ camera.size = 12
  camera.current = true
  var sun = DirectionalLight3D.new()
  add_child(sun)
@@ -96,7 +97,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V0.5a | Altay"
+ hint.text = "ASHKARA V0.6a | Altay"
  hint.position = Vector2(350,400)
  stick = pad(ui,"",Vector2(30,245),110)
  knob = pad(ui,"",Vector2(65,280),40)
@@ -140,7 +141,16 @@ func spawn():
  var distance = randf_range(9,24)
  var e = shape(CapsuleMesh.new(),Vector3(cos(angle)*distance,1,sin(angle)*distance),Color("#873e32"))
  e.material_override = invisible_material()
- build_wolf(e)
+ if not attach_asset(e,"res://assets/wolf.glb"):
+  build_wolf(e)
+ var tag = Label3D.new()
+ tag.name = "EnemyTag"
+ tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+ tag.position = Vector3(0,0.65,0)
+ tag.font_size = 36
+ tag.pixel_size = 0.006
+ tag.modulate = Color("#f3c6a0")
+ e.add_child(tag)
  foes.append(e)
  health[e] = 35+level*8
  hit_time[e] = 0.0
@@ -201,6 +211,9 @@ func _process(delta):
    animate_legs(e,Time.get_ticks_msec()*0.014,0.45)
   else:
    animate_legs(e,0,0)
+  var tag = e.get_node_or_null("EnemyTag") as Label3D
+  if tag:
+   tag.text = "Kurt | Lv %d\n%d/%d" % [level,int(health[e]),35+level*8]
   hit_time[e] -= delta
   if d <= 1.6 and hit_time[e] <= 0:
    hp -= 7
@@ -215,6 +228,16 @@ func _process(delta):
  status.text = "ALP | Lv %d | HP %d | XP %d/%d\nAltın %d | Cevher %d | Silah +%d" % [level,int(hp),xp,level*100,gold,ore,upgrade]
 func strike(radius: float, damage: float):
  swing = 1.0
+ var ring = TorusMesh.new()
+ ring.inner_radius = radius*0.85
+ ring.outer_radius = radius
+ var effect = shape(ring,hero.position-Vector3.UP*0.85,Color("#f3bd62"))
+ var mat = effect.material_override as StandardMaterial3D
+ mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ var tween = create_tween()
+ tween.tween_property(mat,"albedo_color",Color(1,0.7,0.2,0),0.25)
+ tween.tween_callback(effect.queue_free)
  for i in range(foes.size()-1,-1,-1):
   var e = foes[i]
   if e.position.distance_to(hero.position)>radius: continue
@@ -302,3 +325,16 @@ func animate_legs(p: Node3D, phase: float, amplitude: float):
  for child in p.get_children():
   if child.is_in_group("animated_legs"):
    child.rotation.x = sin(phase)*amplitude*float(child.get_meta("phase"))
+
+func attach_asset(parent: Node3D, path: String) -> bool:
+ if not ResourceLoader.exists(path):
+  return false
+ var scene = load(path) as PackedScene
+ if scene == null:
+  return false
+ var model = scene.instantiate() as Node3D
+ if model == null:
+  return false
+ parent.add_child(model)
+ model.position.y = -1.0
+ return true
