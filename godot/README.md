@@ -1,0 +1,2 @@
+# ASHKARA Godot prototype
+Open project.godot in Godot 4. Run main scene. Arrow keys and space on desktop; left drag and right hold on touch. Primitive placeholder art. Offline local save. No iOS signing or export completed.
