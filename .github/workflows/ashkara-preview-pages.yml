@@ -39,6 +39,7 @@ jobs:
           test -s /tmp/site/godot-preview/index.wasm
           test -s /tmp/site/godot-preview/index.pck
           cp -a /tmp/site/godot-preview /tmp/site/godot-v04a
+          cp -a /tmp/site/godot-preview /tmp/site/godot-v05a
       - uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/site
