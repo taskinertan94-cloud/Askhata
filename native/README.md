@@ -1,0 +1,3 @@
+# ASHKARA — Altay'ın Uyanışı
+
+Early Unity 6 prototype, separate from the existing web game. Open native as a Unity project, create an empty scene, save it and press Play. The runtime bootstrap creates a primitive 3D forest, player, enemies, camera and combat. Enable legacy Input Manager or Both in Player settings. Editor: WASD and Space. Touch: left drag and hold right lower area to attack. Upper buttons: skill and forge. Local PlayerPrefs save. No network dependency. Placeholder geometry only; no production art, URP setup, animation or iOS build yet. Unity compilation and device testing pending. For iOS install iOS Build Support, configure signing and build with Xcode or Unity Build Automation.
