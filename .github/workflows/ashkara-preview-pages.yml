@@ -46,6 +46,9 @@ jobs:
                           f.read(12); n,t=struct.unpack("<II",f.read(8)); d=json.loads(f.read(n))
                       return (len(d.get("animations",[])),len(d.get("skins",[])),p.stat().st_size)
                   except Exception: return (0,0,0)
+              if not candidates and name == "knight":
+                  print("Knight unavailable; retaining existing Alp. Available:", [str(p) for p in files if any(k in p.stem.lower() for k in ("warrior","knight","human","soldier"))])
+                  continue
               if not candidates: raise RuntimeError("Missing "+name)
               chosen=max(candidates,key=score)
               if score(chosen)[0]==0: raise RuntimeError("No animations: "+str(chosen))
