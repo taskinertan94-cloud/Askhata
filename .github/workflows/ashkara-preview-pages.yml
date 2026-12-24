@@ -69,6 +69,7 @@ jobs:
           cp -a /tmp/site/godot-preview /tmp/site/godot-v05a
           cp -a /tmp/site/godot-preview /tmp/site/godot-v06a
           cp -a /tmp/site/godot-preview /tmp/site/godot-v07
+          cp -a /tmp/site/godot-preview /tmp/site/godot-v07b
       - uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/site
@@ -96,3 +97,5 @@ jobs:
 # Publish V0.5a articulated characters
 
 # Publish V0.6a
+
+# Publish V0.7b
