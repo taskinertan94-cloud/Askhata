@@ -1,0 +1,53 @@
+name: ASHKARA Safari preview
+on:
+  push:
+    paths:
+      - '.github/workflows/ashkara-preview-pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ashkara-godot
+          path: godot-source
+      - name: Install Godot
+        run: |
+          BASE=https://github.com/godotengine/godot/releases/download/4.4.1-stable
+          curl -fL --retry 3 "$BASE/Godot_v4.4.1-stable_linux.x86_64.zip" -o /tmp/editor.zip
+          unzip -q /tmp/editor.zip -d /tmp
+          chmod +x /tmp/Godot_v4.4.1-stable_linux.x86_64
+          curl -fL --retry 3 "$BASE/Godot_v4.4.1-stable_export_templates.tpz" -o /tmp/templates.zip
+          unzip -q /tmp/templates.zip -d /tmp
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv /tmp/templates "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+      - name: Stage existing site and export preview
+        run: |
+          mkdir -p /tmp/site
+          rsync -a --exclude=.git --exclude=.github --exclude=godot-source ./ /tmp/site/
+          mkdir -p /tmp/site/godot-preview
+          cp godot-source/godot/web_export.cfg godot-source/godot/export_presets.cfg
+          /tmp/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot-source/godot --editor --import --quit
+          /tmp/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot-source/godot --export-release Web /tmp/site/godot-preview/index.html
+          test -s /tmp/site/godot-preview/index.wasm
+          test -s /tmp/site/godot-preview/index.pck
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
