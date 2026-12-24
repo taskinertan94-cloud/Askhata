@@ -55,6 +55,19 @@ jobs:
               print(chosen,score(chosen))
               shutil.copyfile(chosen,out/(target+".glb"))
           PY
+          python3 - "$GITHUB_WORKSPACE/godot-source/godot/assets" <<'PY'
+          import pathlib, urllib.request, json, sys
+          out=pathlib.Path(sys.argv[1])
+          url="https://api.polyhaven.com/files/forest_ground_01"
+          try:
+              with urllib.request.urlopen(url,timeout=30) as r: data=json.load(r)
+              for kind,target in [("diff","forest_diff.jpg"),("nor_gl","forest_normal.jpg")]:
+                  entry=data[kind]["1k"]["jpg"]
+                  urllib.request.urlretrieve(entry["url"],out/target)
+                  print("Downloaded",target)
+          except Exception as e:
+              print("Forest texture unavailable:",e)
+          PY
       - name: Stage existing site and export preview
         run: |
           mkdir -p /tmp/site
@@ -70,6 +83,7 @@ jobs:
           cp -a /tmp/site/godot-preview /tmp/site/godot-v06a
           cp -a /tmp/site/godot-preview /tmp/site/godot-v07
           cp -a /tmp/site/godot-preview /tmp/site/godot-v07b
+          cp -a /tmp/site/godot-preview /tmp/site/godot-v08
       - uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/site
