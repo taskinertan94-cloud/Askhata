@@ -17,6 +17,11 @@ var origin := Vector2.ZERO
 var cooldown := 0.0
 var skill_cd := 0.0
 var status: Label
+var stick: Label
+var knob: Label
+var attack_pad: Label
+var trees: Array[MeshInstance3D] = []
+var swing := 0.0
 func _ready():
  var file = FileAccess.open("user://save.json", FileAccess.READ)
  if file:
@@ -59,7 +64,7 @@ func _ready():
   var crown = SphereMesh.new()
   crown.radius = 1.5
   crown.height = 3.5
-  shape(crown,p+Vector3.UP*3.7,Color("#24452d"))
+  trees.append(shape(crown,p+Vector3.UP*3.7,Color("#24452d")))
  for i in range(12): spawn()
  var ui = CanvasLayer.new()
  add_child(ui)
@@ -74,7 +79,23 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "Sol: hareket | Sağ alt: saldırı"
+ hint.text = "ASHKARA V0.3 | Altay"
+ hint.position = Vector2(350,400)
+ stick = pad(ui,"◯",Vector2(30,245),110)
+ knob = pad(ui,"●",Vector2(65,280),40)
+ attack_pad = pad(ui,"⚔",Vector2(790,260),110)
+func pad(ui: CanvasLayer, title: String, pos: Vector2, extent: int) -> Label:
+ var l = Label.new()
+ ui.add_child(l)
+ l.position = pos
+ l.size = Vector2(extent,extent)
+ l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ l.add_theme_font_size_override("font_size",extent-12)
+ l.add_theme_color_override("font_color",Color("#e7c58c"))
+ l.text = title
+ l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ return l
 func button(ui: CanvasLayer, title: String, pos: Vector2, action: Callable):
  var b = Button.new()
  ui.add_child(b)
@@ -101,10 +122,10 @@ func spawn():
 func _unhandled_input(event):
  if event is InputEventScreenTouch:
   if event.pressed:
-   if event.position.x < 440 and finger == -1:
+   if event.position.x < 440 and event.position.y > 100 and finger == -1:
     finger = event.index
     origin = event.position
-   elif event.position.y > 100: attack_finger = event.index
+   elif event.position.x > 650 and event.position.y > 100: attack_finger = event.index
   else:
    if event.index == finger:
     finger = -1
@@ -113,6 +134,13 @@ func _unhandled_input(event):
  if event is InputEventScreenDrag and event.index == finger:
   movement = ((event.position-origin)/75).limit_length()
 func _process(delta):
+ knob.position = Vector2(65,280)+movement*35
+ attack_pad.modulate = Color(1,0.7,0.4) if attack_finger != -1 else Color.WHITE
+ swing = maxf(0,swing-delta*4)
+ hero.rotation_degrees.z = sin(swing*PI)*20
+ for tree in trees:
+  var offset = tree.position-hero.position
+  tree.visible = not (offset.x > -0.5 and offset.z > -0.5 and Vector2(offset.x,offset.z).length() < 5)
  cooldown -= delta
  skill_cd -= delta
  var m = movement + Input.get_vector("ui_left","ui_right","ui_up","ui_down")
@@ -140,6 +168,7 @@ func _process(delta):
  camera.look_at(hero.position)
  status.text = "ALP | Lv %d | HP %d | XP %d/%d\nAltın %d | Cevher %d | Silah +%d" % [level,int(hp),xp,level*100,gold,ore,upgrade]
 func strike(radius: float, damage: float):
+ swing = 1.0
  for i in range(foes.size()-1,-1,-1):
   var e = foes[i]
   if e.position.distance_to(hero.position)>radius: continue
