@@ -1,0 +1,40 @@
+name: ASHKARA Web prototype
+on:
+  push:
+    branches: [ashkara-godot]
+    paths:
+      - 'godot/**'
+      - '.github/workflows/godot-web.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and templates
+        run: |
+          BASE=https://github.com/godotengine/godot/releases/download/4.4.1-stable
+          curl -fL --retry 3 "$BASE/Godot_v4.4.1-stable_linux.x86_64.zip" -o editor.zip
+          unzip -q editor.zip
+          chmod +x Godot_v4.4.1-stable_linux.x86_64
+          curl -fL --retry 3 "$BASE/Godot_v4.4.1-stable_export_templates.tpz" -o templates.zip
+          unzip -q templates.zip
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv templates "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+      - name: Export web prototype
+        run: |
+          cp godot/web_export.cfg godot/export_presets.cfg
+          mkdir -p build/web
+          ./Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --editor --import --quit
+          ./Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --export-release Web "$PWD/build/web/index.html"
+          test -s build/web/index.html
+          test -s build/web/index.wasm
+          test -s build/web/index.pck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASHKARA-web-prototype
+          path: build/web/
+          if-no-files-found: error
