@@ -41,6 +41,8 @@ func _ready():
  ground_mat.shader = shader
  floor_mesh.material_override = ground_mat
  hero = shape(CapsuleMesh.new(),Vector3(0,1,0),Color("#c3a675"))
+ hero.material_override = invisible_material()
+ build_alp(hero)
  camera = Camera3D.new()
  add_child(camera)
  camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -94,7 +96,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V0.4b | Altay"
+ hint.text = "ASHKARA V0.5a | Altay"
  hint.position = Vector2(350,400)
  stick = pad(ui,"",Vector2(30,245),110)
  knob = pad(ui,"",Vector2(65,280),40)
@@ -137,6 +139,8 @@ func spawn():
  var angle = randf()*TAU
  var distance = randf_range(9,24)
  var e = shape(CapsuleMesh.new(),Vector3(cos(angle)*distance,1,sin(angle)*distance),Color("#873e32"))
+ e.material_override = invisible_material()
+ build_wolf(e)
  foes.append(e)
  health[e] = 35+level*8
  hit_time[e] = 0.0
@@ -177,6 +181,11 @@ func _process(delta):
  var right = Vector3(1,0,-1).normalized()
  var down = Vector3(1,0,1).normalized()
  var direction = right*m.x + down*m.y
+ if direction.length() > 0.05:
+  hero.rotation.y = atan2(direction.x,direction.z)
+  animate_legs(hero,Time.get_ticks_msec()*0.012,0.55)
+ else:
+  animate_legs(hero,0,0)
  hero.position += direction*5*delta
  hero.position.x = clampf(hero.position.x,-48,48)
  hero.position.z = clampf(hero.position.z,-48,48)
@@ -185,7 +194,13 @@ func _process(delta):
   strike(3,14+upgrade*4)
  for e in foes:
   var d = e.position.distance_to(hero.position)
-  if d < 12 and d > 1.5: e.position = e.position.move_toward(hero.position,2.1*delta)
+  if d < 12 and d > 1.5:
+   var toward = hero.position-e.position
+   e.rotation.y = atan2(toward.x,toward.z)
+   e.position = e.position.move_toward(hero.position,2.1*delta)
+   animate_legs(e,Time.get_ticks_msec()*0.014,0.45)
+  else:
+   animate_legs(e,0,0)
   hit_time[e] -= delta
   if d <= 1.6 and hit_time[e] <= 0:
    hp -= 7
@@ -227,3 +242,63 @@ func forge():
 func save_game():
  var f = FileAccess.open("user://save.json",FileAccess.WRITE)
  if f: f.store_string(JSON.stringify({"gold":gold,"ore":ore,"xp":xp,"level":level,"upgrade":upgrade}))
+
+func invisible_material() -> StandardMaterial3D:
+ var mat = StandardMaterial3D.new()
+ mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+ mat.albedo_color = Color(0,0,0,0)
+ return mat
+func part(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rounded: bool = false) -> MeshInstance3D:
+ var obj = MeshInstance3D.new()
+ if rounded:
+  obj.mesh = SphereMesh.new()
+ else:
+  obj.mesh = BoxMesh.new()
+ var mat = StandardMaterial3D.new()
+ mat.albedo_color = color
+ mat.roughness = 0.65
+ obj.material_override = mat
+ parent.add_child(obj)
+ obj.position = pos
+ obj.scale = size
+ return obj
+func build_alp(p: Node3D):
+ var steel = Color("#8c9699")
+ var leather = Color("#493329")
+ part(p,Vector3(0,0.05,0),Vector3(0.55,0.68,0.34),steel)
+ part(p,Vector3(0,0.57,0),Vector3(0.31,0.34,0.31),Color("#c99c78"),true)
+ part(p,Vector3(0,0.72,-0.02),Vector3(0.37,0.23,0.37),steel,true)
+ part(p,Vector3(0,-0.29,0),Vector3(0.57,0.13,0.38),leather)
+ for side in [-1,1]:
+  part(p,Vector3(side*0.36,0.25,0),Vector3(0.28,0.27,0.34),steel,true)
+  part(p,Vector3(side*0.39,-0.03,0),Vector3(0.17,0.42,0.19),leather)
+  var leg = Node3D.new()
+  p.add_child(leg)
+  leg.position = Vector3(side*0.15,-0.35,0)
+  leg.add_to_group("animated_legs")
+  leg.set_meta("phase",side)
+  part(leg,Vector3(0,-0.25,0),Vector3(0.22,0.50,0.23),leather)
+  part(leg,Vector3(0,-0.51,0.07),Vector3(0.24,0.19,0.36),steel)
+ part(p,Vector3(0.48,0.05,0.38),Vector3(0.10,0.10,0.95),steel)
+ part(p,Vector3(0.48,0.05,-0.04),Vector3(0.30,0.12,0.10),Color("#b18a43"))
+func build_wolf(p: Node3D):
+ var fur = Color("#55504b")
+ part(p,Vector3(0,-0.43,0),Vector3(0.56,0.58,1.28),fur,true)
+ part(p,Vector3(0,-0.26,0.57),Vector3(0.46,0.48,0.52),fur,true)
+ part(p,Vector3(0,-0.32,0.84),Vector3(0.29,0.23,0.42),Color("#393635"),true)
+ for side in [-1,1]:
+  part(p,Vector3(side*0.15,0.02,0.53),Vector3(0.13,0.28,0.13),fur)
+  part(p,Vector3(side*0.17,-0.21,0.72),Vector3(0.07,0.07,0.07),Color("#d9a044"),true)
+  for front in [-1,1]:
+   var leg = Node3D.new()
+   p.add_child(leg)
+   leg.position = Vector3(side*0.20,-0.52,front*0.38)
+   leg.add_to_group("animated_legs")
+   leg.set_meta("phase",side*front)
+   part(leg,Vector3(0,-0.23,0),Vector3(0.14,0.46,0.15),fur)
+ var tail = part(p,Vector3(0,-0.38,-0.83),Vector3(0.19,0.20,0.65),fur,true)
+ tail.rotation.x = -0.45
+func animate_legs(p: Node3D, phase: float, amplitude: float):
+ for child in p.get_children():
+  if child.is_in_group("animated_legs"):
+   child.rotation.x = sin(phase)*amplitude*float(child.get_meta("phase"))
