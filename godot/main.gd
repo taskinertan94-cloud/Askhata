@@ -34,7 +34,12 @@ func _ready():
    upgrade = int(d.get("upgrade",0))
  var ground = BoxMesh.new()
  ground.size = Vector3(100,0.2,100)
- shape(ground,Vector3(0,-0.1,0),Color("#394b32"))
+ var floor_mesh = shape(ground,Vector3(0,-0.1,0),Color("#394b32"))
+ var shader = Shader.new()
+ shader.code = "shader_type spatial; varying vec3 world_pos; void vertex(){world_pos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;} void fragment(){vec2 p=world_pos.xz; float n=fract(sin(dot(floor(p*18.0),vec2(12.9898,78.233)))*43758.5453); float moss=smoothstep(0.0,0.8,sin(p.x*0.8)*cos(p.y*0.65)); float path=1.0-smoothstep(1.2,2.8,abs(p.x+sin(p.y*0.18)*2.0)); ALBEDO=mix(mix(vec3(0.16,0.20,0.11),vec3(0.27,0.32,0.15),moss),vec3(0.32,0.24,0.16),path)*(0.75+n*0.45); ROUGHNESS=0.95;}"
+ var ground_mat = ShaderMaterial.new()
+ ground_mat.shader = shader
+ floor_mesh.material_override = ground_mat
  hero = shape(CapsuleMesh.new(),Vector3(0,1,0),Color("#c3a675"))
  camera = Camera3D.new()
  add_child(camera)
@@ -61,10 +66,20 @@ func _ready():
   trunk.top_radius = 0.18
   trunk.bottom_radius = 0.35
   shape(trunk,p+Vector3.UP*1.5,Color("#59422f"))
-  var crown = SphereMesh.new()
-  crown.radius = 1.5
-  crown.height = 3.5
-  trees.append(shape(crown,p+Vector3.UP*3.7,Color("#24452d")))
+  for layer in range(3):
+   var crown = CylinderMesh.new()
+   crown.top_radius = 0.05
+   crown.bottom_radius = 1.65-float(layer)*0.35
+   crown.height = 2.2
+   crown.radial_segments = 10
+   trees.append(shape(crown,p+Vector3.UP*(2.6+layer*1.0),Color("#294832").lightened(layer*0.035)))
+ for i in range(45):
+  var rock = SphereMesh.new()
+  rock.radial_segments = 7
+  rock.rings = 4
+  var p = Vector3(randf_range(-45,45),0.18,randf_range(-45,45))
+  var obj = shape(rock,p,Color("#62645a"))
+  obj.scale = Vector3(randf_range(0.4,1.2),randf_range(0.3,0.7),randf_range(0.5,1.3))
  for i in range(12): spawn()
  var ui = CanvasLayer.new()
  add_child(ui)
@@ -79,7 +94,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V0.3.2 | Altay"
+ hint.text = "ASHKARA V0.4a | Altay"
  hint.position = Vector2(350,400)
  stick = pad(ui,"◯",Vector2(30,245),110)
  knob = pad(ui,"●",Vector2(65,280),40)
