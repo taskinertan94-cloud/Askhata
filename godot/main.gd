@@ -94,11 +94,11 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V0.4a | Altay"
+ hint.text = "ASHKARA V0.4b | Altay"
  hint.position = Vector2(350,400)
- stick = pad(ui,"◯",Vector2(30,245),110)
- knob = pad(ui,"●",Vector2(65,280),40)
- attack_pad = pad(ui,"⚔",Vector2(790,260),110)
+ stick = pad(ui,"",Vector2(30,245),110)
+ knob = pad(ui,"",Vector2(65,280),40)
+ attack_pad = pad(ui,"VUR",Vector2(790,260),110)
 func pad(ui: CanvasLayer, title: String, pos: Vector2, extent: int) -> Label:
  var l = Label.new()
  ui.add_child(l)
@@ -106,7 +106,13 @@ func pad(ui: CanvasLayer, title: String, pos: Vector2, extent: int) -> Label:
  l.size = Vector2(extent,extent)
  l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
  l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
- l.add_theme_font_size_override("font_size",extent-12)
+ l.add_theme_font_size_override("font_size",20)
+ var panel = StyleBoxFlat.new()
+ panel.bg_color = Color(0.10,0.13,0.12,0.65)
+ panel.border_color = Color("#c9a66b")
+ panel.set_border_width_all(2)
+ panel.set_corner_radius_all(extent/2)
+ l.add_theme_stylebox_override("normal",panel)
  l.add_theme_color_override("font_color",Color("#e7c58c"))
  l.text = title
  l.mouse_filter = Control.MOUSE_FILTER_IGNORE
