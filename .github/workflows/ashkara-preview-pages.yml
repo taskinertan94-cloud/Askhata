@@ -51,3 +51,5 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+# Publish V0.3 controls and camera update
