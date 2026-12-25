@@ -22,6 +22,8 @@ var knob: Label
 var attack_pad: Label
 var trees: Array[MeshInstance3D] = []
 var swing := 0.0
+var windups := {}
+var hurt_cd := 0.0
 func _ready():
  var file = FileAccess.open("user://save.json", FileAccess.READ)
  if file:
@@ -113,7 +115,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V0.8a | Altay"
+ hint.text = "ASHKARA V0.9a | Altay"
  hint.position = Vector2(350,400)
  stick = pad(ui,"",Vector2(30,245),110)
  knob = pad(ui,"",Vector2(65,280),40)
@@ -171,6 +173,7 @@ func spawn():
  foes.append(e)
  health[e] = 35+level*8
  hit_time[e] = 0.0
+ windups[e] = 0.0
 func _input(event):
  if event is InputEventScreenDrag and event.index == finger:
   movement = ((event.position-origin)/45.0).limit_length()
@@ -204,6 +207,7 @@ func _process(delta):
  for tree in trees:
   var offset = tree.position-hero.position
   tree.visible = not (offset.x > -0.5 and offset.z > -0.5 and Vector2(offset.x,offset.z).length() < 5)
+ hurt_cd = maxf(0,hurt_cd-delta)
  cooldown -= delta
  skill_cd -= delta
  var m = movement + Input.get_vector("ui_left","ui_right","ui_up","ui_down")
@@ -224,7 +228,15 @@ func _process(delta):
   strike(3,14+upgrade*4)
  for e in foes:
   var d = e.position.distance_to(hero.position)
-  if d < 12 and d > 1.5:
+  if float(windups[e]) > 0:
+   windups[e] = maxf(0,float(windups[e])-delta)
+   if float(windups[e]) == 0:
+    if d <= 2.2 and hurt_cd <= 0:
+     hp -= 7
+     hurt_cd = 0.25
+     floating_text(hero.position,"-7",Color("#ff7777"))
+    hit_time[e] = 1.4
+  elif d < 12 and d > 1.5:
    var toward = hero.position-e.position
    e.rotation.y = atan2(toward.x,toward.z)
    e.position = e.position.move_toward(hero.position,2.1*delta)
@@ -235,10 +247,13 @@ func _process(delta):
   if tag:
    tag.text = "Kurt | Lv %d\n%d/%d" % [level,int(health[e]),35+level*8]
   hit_time[e] -= delta
-  if d <= 1.6 and hit_time[e] <= 0:
+  if d <= 1.6 and hit_time[e] <= 0 and float(windups[e]) == 0:
+   var toward = hero.position-e.position
+   e.rotation.y = atan2(toward.x,toward.z)
+   windups[e] = 0.45
+   hit_time[e] = 1.8
    play_model(e,["attack","bite"])
-   hp -= 7
-   hit_time[e] = 1.4
+   floating_text(e.position,"!",Color("#ff9b50"))
  if hp <= 0:
   hp = 100
   hero.position = Vector3(0,1,0)
@@ -264,11 +279,18 @@ func strike(radius: float, damage: float):
   var e = foes[i]
   if e.position.distance_to(hero.position)>radius: continue
   health[e] -= damage
+  floating_text(e.position,str(int(damage)),Color("#ffd27a"))
+  var away = (e.position-hero.position).normalized()
+  e.position += away*0.35
   if health[e]<=0:
    foes.remove_at(i)
    health.erase(e)
    hit_time.erase(e)
-   e.queue_free()
+   windups.erase(e)
+   play_model(e,["death","die"])
+   var death = create_tween()
+   death.tween_property(e,"scale",Vector3.ZERO,0.4)
+   death.tween_callback(e.queue_free)
    gold += 5
    ore += 1
    xp += 12
@@ -277,6 +299,20 @@ func strike(radius: float, damage: float):
     level += 1
    save_game()
  while foes.size()<12: spawn()
+func floating_text(pos: Vector3, value: String, tint: Color):
+ var label = Label3D.new()
+ label.text = value
+ label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+ label.font_size = 48
+ label.pixel_size = 0.012
+ label.modulate = tint
+ label.no_depth_test = true
+ add_child(label)
+ label.position = pos+Vector3.UP*1.3
+ var tween = create_tween().set_parallel(true)
+ tween.tween_property(label,"position",label.position+Vector3.UP*0.8,0.55)
+ tween.tween_property(label,"modulate",Color(tint.r,tint.g,tint.b,0),0.55)
+ tween.chain().tween_callback(label.queue_free)
 func forge():
  var cost = 10+upgrade*5
  if upgrade<20 and gold>=cost and ore>=int(cost/2.0):
