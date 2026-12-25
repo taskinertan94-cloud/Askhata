@@ -21,14 +21,15 @@ workflows:
           # Placeholder for Godot export validation only; no Apple signing performed.
           sed -i '' 's/application\/app_store_team_id=""/application\/app_store_team_id="0000000000"/' godot/export_presets.cfg
           Godot.app/Contents/MacOS/Godot --headless --path godot --editor --import --quit
-          Godot.app/Contents/MacOS/Godot --headless --path godot --export-debug iOS "$PWD/build/ios/ASHKARA.zip"
-          test -s build/ios/ASHKARA.zip
+          Godot.app/Contents/MacOS/Godot --headless --path godot --verbose --export-debug iOS "$PWD/build/ios/ASHKARA.ipa"
+          ls -la build/ios
+          find build/ios -name "*.xcodeproj" -print
       - name: Compile unsigned arm64 iPhone app
         script: |
           set -euo pipefail
           mkdir -p build/xcode build/ipa/Payload
-          unzip -q build/ios/ASHKARA.zip -d build/xcode
-          PROJECT=$(find build/xcode -name '*.xcodeproj' -print -quit)
+          if [ -f build/ios/ASHKARA.zip ]; then unzip -q build/ios/ASHKARA.zip -d build/xcode; fi
+          PROJECT=$(find build/ios build/xcode -name '*.xcodeproj' -print -quit)
           test -n "$PROJECT"
           xcodebuild -project "$PROJECT" -configuration Debug -sdk iphoneos -arch arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" CONFIGURATION_BUILD_DIR="$PWD/build/products" build
           APP=$(find build/products -maxdepth 1 -name '*.app' -print -quit)
