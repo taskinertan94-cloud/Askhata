@@ -1,4 +1,4 @@
-name: ASHKARA iOS project export
+name: ASHKARA native IPA test
 on:
   push:
     branches: [ashkara-godot]
@@ -11,7 +11,7 @@ permissions:
 jobs:
   export:
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Install Godot and templates
@@ -29,8 +29,21 @@ jobs:
           Godot.app/Contents/MacOS/Godot --headless --path godot --editor --import --quit
           Godot.app/Contents/MacOS/Godot --headless --path godot --export-debug iOS "$PWD/build/ios/ASHKARA.zip"
           test -s build/ios/ASHKARA.zip
+      - name: Compile unsigned arm64 iPhone app
+        run: |
+          mkdir -p build/xcode build/ipa/Payload
+          unzip -q build/ios/ASHKARA.zip -d build/xcode
+          PROJECT=$(find build/xcode -name '*.xcodeproj' -print -quit)
+          test -n "$PROJECT"
+          xcodebuild -project "$PROJECT" -configuration Debug -sdk iphoneos -arch arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CONFIGURATION_BUILD_DIR="$PWD/build/products" build
+          APP=$(find build/products -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP"
+          cp -R "$APP" build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../ASHKARA.ipa Payload
+          unzip -t ../ASHKARA.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: ASHKARA-unsigned-Xcode
-          path: build/ios/
+          name: ASHKARA-unsigned-IPA
+          path: build/ASHKARA.ipa
           if-no-files-found: error
