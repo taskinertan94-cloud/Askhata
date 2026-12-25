@@ -37,7 +37,7 @@ jobs:
           import pathlib, shutil, sys, struct, json
           out=pathlib.Path(sys.argv[1]); out.mkdir(parents=True,exist_ok=True)
           files=list(pathlib.Path("public/glb").rglob("*.glb"))
-          for name, target in [("wolf","wolf"),("knight","alp"),("bear","bear"),("deer","deer"),("boar","boar")]:
+          for name, target in [("wolf","wolf"),("knight","alp"),("bear","bear"),("deer","deer"),("boar","boar"),("goblin","goblin"),("orc","orc"),("spider","spider")]:
               candidates=[p for p in files if p.stem.lower()==name or p.stem.lower().startswith(name+"_") or (name=="knight" and p.stem.lower()=="knightcharacter")]
               candidates=[p for p in candidates if not any(x in p.stem.lower() for x in ("helmet","sword","shield"))]
               def score(p):
@@ -57,6 +57,11 @@ jobs:
               if score(chosen)[0]==0 and name=="wolf": raise RuntimeError("No animations: "+str(chosen))
               print(chosen,score(chosen))
               shutil.copyfile(chosen,out/(target+".glb"))
+          for key,folder,terms in [("tree","simple_nature_pack",("pine","tree")),("rock","simple_nature_pack",("rock","stone")),("house","medieval_village_pack",("house","inn"))]:
+              choices=[p for p in files if folder in p.parts and any(t in p.stem.lower() for t in terms)]
+              if choices:
+                  chosen=max(choices,key=lambda p:p.stat().st_size)
+                  shutil.copyfile(chosen,out/(key+".glb")); print("Scenery:",chosen)
           PY
           python3 - "$GITHUB_WORKSPACE/godot-source/godot/assets" <<'PY'
           import pathlib, urllib.request, json, sys
@@ -106,6 +111,7 @@ jobs:
           cp -a /tmp/site/godot-preview /tmp/site/godot-v11c
           cp -a /tmp/site/godot-preview /tmp/site/godot-v13b
           cp -a /tmp/site/godot-preview /tmp/site/godot-v15a
+          cp -a /tmp/site/godot-preview /tmp/site/godot-v15b
       - uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/site
