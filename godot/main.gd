@@ -132,7 +132,7 @@ func _ready():
  skill_button = round_skill(ui,"GÖK",Vector2(765,245),func():
   if skill_cd <= 0:
    skill_cd = 8
-   strike(6,35+upgrade*5+gear_bonus("Silah")))
+   strike(6,35+upgrade*5+attack_bonus()))
  button(ui,"Çanta",Vector2(810,12),toggle_bag)
  build_bag(ui)
  dash_button = round_skill(ui,"ATIL",Vector2(840,205),func():
@@ -165,7 +165,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.1b | Altay"
+ hint.text = "ASHKARA V1.1c | Altay"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
@@ -288,7 +288,7 @@ func _process(delta):
    windups[e] = maxf(0,float(windups[e])-delta)
    if float(windups[e]) == 0:
     if d <= 2.2 and hurt_cd <= 0:
-     hp -= maxf(1,7-gear_bonus("Zırh")*0.3)
+     hp -= maxf(1,7-defense_bonus()*0.3)
      hurt_cd = 0.25
      floating_text(hero.position,str(-int(maxf(1,7-gear_bonus("Zırh")*0.3))),Color("#ff7777"))
     hit_time[e] = 1.4
@@ -555,11 +555,12 @@ func gear_bonus(slot: String) -> int:
  return int(item.get("power",0))
 
 func drop_item(pos: Vector3):
- var slots = ["Silah","Zırh","Yüzük","Kolye"]
+ var slots = gear_slots()
  var slot: String = slots.pick_random()
  var roll = randf()
- var tier = "Sıradan" if roll < 0.65 else ("Nadir" if roll < 0.92 else "Destansı")
- var mult = 1 if tier == "Sıradan" else (2 if tier == "Nadir" else 3)
+ var tiers = ["Sıradan","Nadir","Destansı","Efsanevi","Mitik","Kadim","İlahi"]
+ var mult = 1 if roll < 0.60 else (2 if roll < 0.85 else (3 if roll < 0.95 else (4 if roll < 0.985 else (5 if roll < 0.997 else (6 if roll < 0.9995 else 7)))))
+ var tier = tiers[mult-1]
  var item = {"slot":slot,"tier":tier,"power":level*mult+randi_range(1,3)}
  inventory.append(item)
  floating_text(pos,tier+" "+slot,Color("#a5d9ff") if mult > 1 else Color.WHITE)
@@ -599,11 +600,11 @@ func build_bag(_ui: CanvasLayer):
  root.add_child(columns)
  columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
  gear_list = VBoxContainer.new()
- gear_list.custom_minimum_size = Vector2(250,0)
+ gear_list.custom_minimum_size = Vector2(280,0)
  columns.add_child(gear_list)
  var scroll = ScrollContainer.new()
  scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- scroll.custom_minimum_size = Vector2(630,0)
+ scroll.custom_minimum_size = Vector2(590,0)
  columns.add_child(scroll)
  bag_grid = GridContainer.new()
  bag_grid.columns = 8
@@ -633,6 +634,10 @@ func tier_color(tier: String) -> Color:
  match tier:
   "Nadir": return Color("#78b9ff")
   "Destansı": return Color("#c38aff")
+  "Efsanevi": return Color("#ffb04a")
+  "Mitik": return Color("#ff6262")
+  "Kadim": return Color("#5ce3c8")
+  "İlahi": return Color("#fff1a0")
   _: return Color("#c7c7bd")
 
 func refresh_bag():
@@ -643,16 +648,23 @@ func refresh_bag():
  var info = Label.new()
  info.text = "ALP Lv %d | Altın %d\nCevher %d | Çanta %d/40" % [level,gold,ore,inventory.size()]
  gear_list.add_child(info)
- for slot in ["Silah","Zırh","Yüzük","Kolye"]:
+ var slots_grid = GridContainer.new()
+ slots_grid.columns = 3
+ gear_list.add_child(slots_grid)
+ for slot in gear_slots():
   var item = equipped.get(slot,{})
   var btn = Button.new()
   btn.text = slot+"\n"+("%s +%d" % [item["tier"],item["power"]] if not item.is_empty() else "Boş")
-  btn.custom_minimum_size.y = 48
-  gear_list.add_child(btn)
+  btn.custom_minimum_size = Vector2(88,58)
+  btn.icon = gear_icon(slot,tier_color(item.get("tier","Sıradan")))
+  btn.expand_icon = true
+  btn.add_theme_constant_override("icon_max_width",24)
+  btn.add_theme_font_size_override("font_size",11)
+  slots_grid.add_child(btn)
   btn.pressed.connect(select_gear.bind(slot))
  for i in range(40):
   var btn = Button.new()
-  btn.custom_minimum_size = Vector2(72,52)
+  btn.custom_minimum_size = Vector2(68,58)
   bag_grid.add_child(btn)
   var frame = StyleBoxFlat.new()
   frame.bg_color = Color("#252822")
@@ -660,7 +672,10 @@ func refresh_bag():
   frame.border_color = Color("#65573d")
   if i < inventory.size():
    var item = inventory[i]
-   btn.text = "%s\n+%d" % [item["slot"],item["power"]]
+   btn.text = "+%d" % item["power"]
+   btn.icon = gear_icon(item["slot"],tier_color(item["tier"]))
+   btn.expand_icon = true
+   btn.add_theme_constant_override("icon_max_width",34)
    frame.border_color = tier_color(item["tier"])
    btn.add_theme_color_override("font_color",frame.border_color)
    btn.pressed.connect(select_item.bind(i))
@@ -705,3 +720,34 @@ func bag_action(action: String):
  selected_slot = ""
  save_game()
  refresh_bag()
+
+func gear_slots() -> Array:
+ return ["Silah","Zırh","Miğfer","Eldiven","Çizme","Kemer","Yüzük","Kolye","Küpe","Bileklik","Kalkan","Tılsım"]
+
+func attack_bonus() -> int:
+ return gear_bonus("Silah")+gear_bonus("Yüzük")+gear_bonus("Kolye")+gear_bonus("Küpe")+gear_bonus("Tılsım")
+
+func defense_bonus() -> int:
+ var total := 0
+ for slot in ["Zırh","Miğfer","Eldiven","Çizme","Kemer","Bileklik","Kalkan"]:
+  total += gear_bonus(slot)
+ return total
+
+func gear_icon(slot: String, tint: Color) -> Texture2D:
+ var paths = {
+ "Silah":"<path d='M9 49 L45 8 L55 5 L52 17 L17 53 Z' fill='#c5d0d4'/><path d='M8 38 L26 56 M8 56 L18 46' stroke='#bd9454' stroke-width='5'/>",
+ "Zırh":"<path d='M19 8 L27 15 H37 L45 8 L58 19 L48 34 L43 29 V56 H21 V29 L16 34 L6 19 Z' fill='#929da5' stroke='#d4c7a6' stroke-width='2'/>",
+ "Miğfer":"<path d='M10 31 Q10 5 32 5 Q54 5 54 31 L48 53 H37 V34 H27 V53 H16 Z' fill='#a1aab0' stroke='#d4c7a6' stroke-width='2'/>",
+ "Kalkan":"<path d='M9 8 L32 3 L55 8 V33 Q50 48 32 60 Q14 48 9 33 Z' fill='#7b6851' stroke='#d0b478' stroke-width='4'/>",
+ "Yüzük":"<circle cx='32' cy='37' r='19' fill='none' stroke='#c8a55d' stroke-width='7'/><path d='M21 12 L32 3 L43 12 L32 24 Z' fill='#9dd8ed'/>",
+ "Kolye":"<path d='M10 5 Q3 35 32 45 Q61 35 54 5' fill='none' stroke='#c8a55d' stroke-width='4'/><path d='M32 36 L44 49 L32 61 L20 49 Z' fill='#83b8d5'/>",
+ "Çizme":"<path d='M18 5 H43 V36 L57 45 V57 H10 V46 L18 35 Z' fill='#79634b' stroke='#bfa77a' stroke-width='2'/>",
+ "Eldiven":"<path d='M15 54 L10 27 L16 23 L23 34 V9 H29 V28 H34 V6 H40 V28 H45 V12 H51 V40 L44 54 Z' fill='#929da5'/>",
+ "Kemer":"<rect x='4' y='23' width='56' height='18' rx='5' fill='#806244'/><rect x='23' y='18' width='18' height='28' rx='3' fill='none' stroke='#d3b46b' stroke-width='5'/>",
+ "Bileklik":"<rect x='12' y='12' width='40' height='40' rx='9' fill='#929da5' stroke='#c8a55d' stroke-width='4'/>",
+ "Küpe":"<circle cx='32' cy='23' r='16' fill='none' stroke='#c8a55d' stroke-width='5'/><path d='M32 34 L43 48 L32 60 L21 48 Z' fill='#9dd8ed'/>",
+ "Tılsım":"<path d='M32 3 L57 20 L48 52 L16 52 L7 20 Z' fill='#536f72' stroke='#c8a55d' stroke-width='3'/><path d='M32 12 L39 30 L32 48 L25 30 Z' fill='#a9e3da'/>"}
+ var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'>"+str(paths.get(slot,""))+"</svg>"
+ var img = Image.new()
+ if img.load_svg_from_string(svg) != OK: return null
+ return ImageTexture.create_from_image(img)
