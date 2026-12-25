@@ -18,11 +18,10 @@ workflows:
         script: |
           set -euo pipefail
           mkdir -p build/ios
-          # Generate an opaque temporary app icon using only Python standard library.
-          python3 -c 'import struct,zlib; n=1024; chunk=lambda t,d:struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d)&0xffffffff); raw=b"".join(b"\x00"+bytes([24,36,49])*n for _ in range(n)); open("godot/app_icon.png","wb").write(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",n,n,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b""))'
-          sed -i '' '/^config\/name=/a\
-          config/icon="res://app_icon.png"
-          ' godot/project.godot
+          ICON=$(find godot -maxdepth 1 -type f -iname 'C46A0425-61F7-47F0-8D54-AA88*' -print -quit)
+          test -n "$ICON"
+          sips -s format png -z 1024 1024 "$ICON" --out godot/app_icon.png
+          python3 -c 'from pathlib import Path; p=Path("godot/project.godot"); s=p.read_text(); import re; s=re.sub(r"(?m)^config/icon=.*\n","",s); p.write_text(s.replace("[application]","[application]\nconfig/icon=\"res://app_icon.png\"",1))'
           # Placeholder for Godot export validation only; no Apple signing performed.
           sed -i '' 's/application\/app_store_team_id=""/application\/app_store_team_id="0000000000"/' godot/export_presets.cfg
           Godot.app/Contents/MacOS/Godot --headless --path godot --editor --import --quit
