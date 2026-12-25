@@ -154,7 +154,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.3a | Ötüken"
+ hint.text = "ASHKARA V1.3b | Ötüken"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
@@ -763,6 +763,7 @@ func build_forest_detail():
  var grasses: Array[Transform3D] = []
  for i in range(160):
   var p = Vector3(rng.randf_range(-46,46),0,rng.randf_range(-46,46))
+  if p.z > 27 and absf(p.x) < 14: continue
   if p.length() < 5 or absf(p.x+sin(p.z*0.18)*2) < 3: continue
   var h = rng.randf_range(0.75,1.35)
   trunks.append(Transform3D(Basis.IDENTITY.scaled(Vector3(h,h,h)),p+Vector3.UP*2.25*h))
@@ -775,15 +776,17 @@ func build_forest_detail():
     foliage.append(Transform3D(basis,p+offset))
  for i in range(180):
   var p = Vector3(rng.randf_range(-47,47),0.18,rng.randf_range(-47,47))
+  if p.z > 27 and absf(p.x) < 14: continue
   if absf(p.x+sin(p.z*0.18)*2)<2.5: continue
   stones.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(rng.randf_range(0.25,1.3),rng.randf_range(0.2,0.65),rng.randf_range(0.3,1.1))),p))
  for i in range(3200):
   var p = Vector3(rng.randf_range(-48,48),0.16,rng.randf_range(-48,48))
+  if p.z > 27 and absf(p.x) < 14: continue
   if absf(p.x+sin(p.z*0.18)*2)<2.2: continue
   grasses.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(0.08,rng.randf_range(0.15,0.38),0.08)),p))
- forest_batch(bark,trunks,Color("#594534"))
+ forest_batch(bark,trunks,Color("#ffffff"),"bark")
  forest_batch(needles,foliage,Color("#294631"))
- forest_batch(needles,stones,Color("#77796b"))
+ forest_batch(needles,stones,Color("#ffffff"),"rock")
  var blade = CylinderMesh.new()
  blade.top_radius = 0
  blade.bottom_radius = 0.5
@@ -791,7 +794,7 @@ func build_forest_detail():
  blade.radial_segments = 3
  forest_batch(blade,grasses,Color("#647748"))
 
-func forest_batch(mesh: Mesh, transforms: Array[Transform3D], tint: Color):
+func forest_batch(mesh: Mesh, transforms: Array[Transform3D], tint: Color, texture_key: String = ""):
  var mm = MultiMesh.new()
  mm.transform_format = MultiMesh.TRANSFORM_3D
  mm.use_colors = true
@@ -806,6 +809,13 @@ func forest_batch(mesh: Mesh, transforms: Array[Transform3D], tint: Color):
  mat.albedo_color = tint
  mat.vertex_color_use_as_albedo = true
  mat.roughness = 0.95
+ if texture_key != "" and ResourceLoader.exists("res://assets/"+texture_key+"_diff.jpg"):
+  mat.albedo_texture = load("res://assets/"+texture_key+"_diff.jpg")
+  mat.uv1_triplanar = true
+  mat.uv1_scale = Vector3(1.2,1.2,1.2)
+  if ResourceLoader.exists("res://assets/"+texture_key+"_normal.jpg"):
+   mat.normal_enabled = true
+   mat.normal_texture = load("res://assets/"+texture_key+"_normal.jpg")
  obj.material_override = mat
  add_child(obj)
 
