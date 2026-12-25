@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -88,6 +88,28 @@ jobs:
               except Exception as e:
                   print("Optional texture unavailable:",asset,e)
           PY
+      - name: Import realistic CC0 forest assets
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender
+          python3 - "$GITHUB_WORKSPACE/godot-source/godot/assets" <<'PY'
+          import pathlib, urllib.request, json, sys, subprocess
+          out=pathlib.Path(sys.argv[1])
+          for asset,key in [("pine_tree_01","tree")]:
+              with urllib.request.urlopen("https://api.polyhaven.com/files/"+asset,timeout=60) as r: data=json.load(r)
+              entry=data["blend"]["1k"]["blend"]
+              folder=pathlib.Path("/tmp")/asset; folder.mkdir(exist_ok=True)
+              src=folder/"source.blend"
+              urllib.request.urlretrieve(entry["url"],src)
+              for rel,dep in entry.get("include",{}).items():
+                  dest=folder/rel; dest.parent.mkdir(parents=True,exist_ok=True)
+                  urllib.request.urlretrieve(dep["url"],dest)
+              script=folder/"opt.py"
+              script.write_text("import bpy,sys\nfor obj in list(bpy.context.scene.objects):\n if obj.type == 'MESH':\n  bpy.context.view_layer.objects.active=obj\n  if len(obj.data.polygons)>12000:\n   mod=obj.modifiers.new('Mobile','DECIMATE'); mod.ratio=12000/len(obj.data.polygons); bpy.ops.object.modifier_apply(modifier=mod.name)\nbpy.ops.export_scene.gltf(filepath=sys.argv[-1],export_format='GLB')\n")
+              subprocess.run(["blender","-b",str(src),"-t","2","--python",str(script),"--",str(out/(key+".glb"))],check=True)
+              assert (out/(key+".glb")).stat().st_size>10000
+              print("Realistic asset exported:",key)
+          PY
       - name: Stage existing site and export preview
         run: |
           mkdir -p /tmp/site
@@ -113,6 +135,7 @@ jobs:
           cp -a /tmp/site/godot-preview /tmp/site/godot-v15a
           cp -a /tmp/site/godot-preview /tmp/site/godot-v15b
           cp -a /tmp/site/godot-preview /tmp/site/godot-v16a
+          cp -a /tmp/site/godot-preview /tmp/site/godot-v17
       - uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/site
