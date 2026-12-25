@@ -21,6 +21,12 @@ var stick: Label
 var knob: Label
 var attack_pad: Label
 var trees: Array[MeshInstance3D] = []
+var target_label: Label
+var target_bar: ProgressBar
+var dash_cd := 0.0
+var heal_cd := 0.0
+var dash_button: Button
+var heal_button: Button
 var hp_bar: ProgressBar
 var xp_bar: ProgressBar
 var map_panel: Control
@@ -111,27 +117,48 @@ func _ready():
  status = Label.new()
  ui.add_child(status)
  status.position = Vector2(18,12)
- skill_button = button(ui,"Gök Darbesi",Vector2(790,20),func():
+ status.add_theme_font_size_override("font_size",14)
+ skill_button = round_skill(ui,"GÖK",Vector2(765,245),func():
   if skill_cd <= 0:
    skill_cd = 8
    strike(6,35+upgrade*5))
- button(ui,"Demirci",Vector2(650,20),forge)
- hp_bar = make_bar(ui,Vector2(18,65),Color("#a83c36"))
- xp_bar = make_bar(ui,Vector2(18,85),Color("#c6a05b"))
+ button(ui,"Menü / Demirci",Vector2(810,12),forge)
+ dash_button = round_skill(ui,"ATIL",Vector2(840,205),func():
+  if dash_cd <= 0:
+   dash_cd = 5
+   hero.position += Vector3(sin(hero.rotation.y),0,cos(hero.rotation.y))*4)
+ heal_button = round_skill(ui,"ŞİFA",Vector2(765,345),func():
+  if heal_cd <= 0:
+   heal_cd = 20
+   hp = minf(100,hp+30))
+ target_label = Label.new()
+ ui.add_child(target_label)
+ target_label.position = Vector2(365,8)
+ target_label.size = Vector2(230,24)
+ target_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ target_bar = make_bar(ui,Vector2(370,32),Color("#a83c36"))
+ var quest = Label.new()
+ ui.add_child(quest)
+ quest.position = Vector2(18,100)
+ quest.text = "ALTAY ORMANI\nKurtları avla ve güçlen"
+ hp_bar = make_bar(ui,Vector2(18,58),Color("#a83c36"))
+ xp_bar = make_bar(ui,Vector2(0,426),Color("#c6a05b"))
  map_panel = Control.new()
  ui.add_child(map_panel)
- map_panel.position = Vector2(790,85)
+ map_panel.position = Vector2(846,65)
+ map_panel.scale = Vector2(0.65,0.65)
  map_panel.size = Vector2(140,140)
  map_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
  map_panel.draw.connect(draw_map)
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.0a | Altay"
- hint.position = Vector2(350,400)
+ hint.text = "ASHKARA V1.0b | Altay"
+ hint.position = Vector2(350,402)
+ xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
  knob = pad(ui,"",Vector2(65,280),40)
- attack_pad = pad(ui,"VUR",Vector2(790,260),110)
+ attack_pad = pad(ui,"VUR",Vector2(850,300),90)
 func pad(ui: CanvasLayer, title: String, pos: Vector2, extent: int) -> Label:
  var l = Label.new()
  ui.add_child(l)
@@ -202,7 +229,7 @@ func _unhandled_input(event):
    if event.position.x < 440 and event.position.y > 100 and finger == -1:
     finger = event.index
     origin = event.position
-   elif event.position.x > 650 and event.position.y > 100: attack_finger = event.index
+   elif event.position.distance_to(Vector2(895,345)) < 60: attack_finger = event.index
   else:
    if event.index == finger:
     finger = -1
@@ -223,6 +250,8 @@ func _process(delta):
  hurt_cd = maxf(0,hurt_cd-delta)
  cooldown -= delta
  skill_cd -= delta
+ dash_cd = maxf(0,dash_cd-delta)
+ heal_cd = maxf(0,heal_cd-delta)
  var m = movement + Input.get_vector("ui_left","ui_right","ui_up","ui_down")
  m = m.limit_length()
  var right = Vector3(1,0,-1).normalized()
@@ -278,7 +307,24 @@ func _process(delta):
  xp_bar.max_value = level*100
  xp_bar.value = xp
  skill_button.disabled = skill_cd > 0
- skill_button.text = "Gök %.1fs" % skill_cd if skill_cd > 0 else "Gök Darbesi"
+ skill_button.text = "%.0f" % ceil(skill_cd) if skill_cd > 0 else "GÖK"
+ dash_button.disabled = dash_cd > 0
+ dash_button.text = "%.0f" % ceil(dash_cd) if dash_cd > 0 else "ATIL"
+ heal_button.disabled = heal_cd > 0
+ heal_button.text = "%.0f" % ceil(heal_cd) if heal_cd > 0 else "ŞİFA"
+ var nearest: MeshInstance3D = null
+ var best := 8.0
+ for e in foes:
+  var dist = e.position.distance_to(hero.position)
+  if dist < best:
+   best = dist
+   nearest = e
+ target_label.visible = nearest != null
+ target_bar.visible = nearest != null
+ if nearest != null:
+  target_label.text = "KURT | Lv %d" % level
+  target_bar.max_value = 35+level*8
+  target_bar.value = health[nearest]
  map_panel.queue_redraw()
  status.text = "ALP | Lv %d | HP %d | XP %d/%d\nAltın %d | Cevher %d | Silah +%d" % [level,int(hp),xp,level*100,gold,ore,upgrade]
 func strike(radius: float, damage: float):
@@ -470,3 +516,20 @@ func draw_map():
   if point.length() < 62:
    map_panel.draw_circle(center+point,3,Color("#e56c54"))
  map_panel.draw_circle(center,4,Color("#f5d58b"))
+
+func round_skill(ui: CanvasLayer, title: String, pos: Vector2, action: Callable) -> Button:
+ var b = Button.new()
+ ui.add_child(b)
+ b.position = pos
+ b.size = Vector2(66,66)
+ b.text = title
+ b.add_theme_font_size_override("font_size",14)
+ for state in ["normal","hover","pressed","disabled","focus"]:
+  var panel = StyleBoxFlat.new()
+  panel.bg_color = Color(0.12,0.18,0.15,0.85) if state != "disabled" else Color(0.08,0.08,0.08,0.8)
+  panel.border_color = Color("#c9a66b")
+  panel.set_border_width_all(2)
+  panel.set_corner_radius_all(33)
+  b.add_theme_stylebox_override(state,panel)
+ b.pressed.connect(action)
+ return b
