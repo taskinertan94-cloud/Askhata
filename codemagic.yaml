@@ -35,7 +35,7 @@ workflows:
           if [ -f build/ios/ASHKARA.zip ]; then unzip -q build/ios/ASHKARA.zip -d build/xcode; fi
           PROJECT=$(find build/ios build/xcode -name '*.xcodeproj' -print -quit)
           test -n "$PROJECT"
-          xcodebuild -project "$PROJECT" -configuration Debug -sdk iphoneos -arch arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" CONFIGURATION_BUILD_DIR="$PWD/build/products" build
+          xcodebuild -project "$PROJECT" -configuration Debug -sdk iphoneos -arch arm64 IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" CONFIGURATION_BUILD_DIR="$PWD/build/products" build
           APP=$(find build/products -maxdepth 1 -name '*.app' -print -quit)
           test -n "$APP"
           cp -R "$APP" build/ipa/Payload/
