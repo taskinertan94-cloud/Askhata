@@ -93,35 +93,14 @@ func _ready():
  env.environment.background_color = Color("#536476")
  env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
  env.environment.ambient_light_color = Color("#aab9c8")
- env.environment.ambient_light_energy = 0.52
+ env.environment.ambient_light_energy = 0.48
  sun.light_color = Color("#f4dfbc")
- sun.light_energy = 0.85
+ sun.light_energy = 1.05
  env.environment.fog_enabled = true
  env.environment.fog_light_color = Color("#62766d")
  env.environment.fog_density = 0.012
  add_child(env)
- for i in range(80):
-  var p = Vector3(randf_range(-45,45),0,randf_range(-45,45))
-  if p.length() < 5: continue
-  var trunk = CylinderMesh.new()
-  trunk.height = 3
-  trunk.top_radius = 0.18
-  trunk.bottom_radius = 0.35
-  shape(trunk,p+Vector3.UP*1.5,Color("#59422f"))
-  for layer in range(3):
-   var crown = CylinderMesh.new()
-   crown.top_radius = 0.05
-   crown.bottom_radius = 1.65-float(layer)*0.35
-   crown.height = 2.2
-   crown.radial_segments = 10
-   trees.append(shape(crown,p+Vector3.UP*(2.6+layer*1.0),Color("#294832").lightened(layer*0.035)))
- for i in range(45):
-  var rock = SphereMesh.new()
-  rock.radial_segments = 7
-  rock.rings = 4
-  var p = Vector3(randf_range(-45,45),0.18,randf_range(-45,45))
-  var obj = shape(rock,p,Color("#62645a"))
-  obj.scale = Vector3(randf_range(0.4,1.2),randf_range(0.3,0.7),randf_range(0.5,1.3))
+ build_forest_detail()
  for i in range(12): spawn()
  var ui = CanvasLayer.new()
  add_child(ui)
@@ -165,7 +144,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.1c | Altay"
+ hint.text = "ASHKARA V1.2a | Altay"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
@@ -751,3 +730,66 @@ func gear_icon(slot: String, tint: Color) -> Texture2D:
  var img = Image.new()
  if img.load_svg_from_string(svg) != OK: return null
  return ImageTexture.create_from_image(img)
+
+func build_forest_detail():
+ var rng = RandomNumberGenerator.new()
+ rng.seed = 4127
+ var bark = CylinderMesh.new()
+ bark.height = 4.5
+ bark.top_radius = 0.10
+ bark.bottom_radius = 0.24
+ bark.radial_segments = 8
+ var needles = SphereMesh.new()
+ needles.radial_segments = 8
+ needles.rings = 4
+ var trunks: Array[Transform3D] = []
+ var foliage: Array[Transform3D] = []
+ var stones: Array[Transform3D] = []
+ var grasses: Array[Transform3D] = []
+ for i in range(160):
+  var p = Vector3(rng.randf_range(-46,46),0,rng.randf_range(-46,46))
+  if p.length() < 5 or absf(p.x+sin(p.z*0.18)*2) < 3: continue
+  var h = rng.randf_range(0.75,1.35)
+  trunks.append(Transform3D(Basis.IDENTITY.scaled(Vector3(h,h,h)),p+Vector3.UP*2.25*h))
+  for layer in range(6):
+   var radius = (1.55-layer*0.20)*h
+   for branch in range(5):
+    var angle = branch*TAU/5+layer*0.9
+    var offset = Vector3(cos(angle)*radius*0.48,(2.0+layer*0.55)*h,sin(angle)*radius*0.48)
+    var basis = Basis(Vector3.UP,angle).scaled(Vector3(radius*0.7,0.42*h,radius*1.25))
+    foliage.append(Transform3D(basis,p+offset))
+ for i in range(180):
+  var p = Vector3(rng.randf_range(-47,47),0.18,rng.randf_range(-47,47))
+  if absf(p.x+sin(p.z*0.18)*2)<2.5: continue
+  stones.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(rng.randf_range(0.25,1.3),rng.randf_range(0.2,0.65),rng.randf_range(0.3,1.1))),p))
+ for i in range(3200):
+  var p = Vector3(rng.randf_range(-48,48),0.16,rng.randf_range(-48,48))
+  if absf(p.x+sin(p.z*0.18)*2)<2.2: continue
+  grasses.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(0.08,rng.randf_range(0.15,0.38),0.08)),p))
+ forest_batch(bark,trunks,Color("#594534"))
+ forest_batch(needles,foliage,Color("#294631"))
+ forest_batch(needles,stones,Color("#77796b"))
+ var blade = CylinderMesh.new()
+ blade.top_radius = 0
+ blade.bottom_radius = 0.5
+ blade.height = 1
+ blade.radial_segments = 3
+ forest_batch(blade,grasses,Color("#647748"))
+
+func forest_batch(mesh: Mesh, transforms: Array[Transform3D], tint: Color):
+ var mm = MultiMesh.new()
+ mm.transform_format = MultiMesh.TRANSFORM_3D
+ mm.use_colors = true
+ mm.mesh = mesh
+ mm.instance_count = transforms.size()
+ for i in range(transforms.size()):
+  mm.set_instance_transform(i,transforms[i])
+  mm.set_instance_color(i,Color.WHITE.darkened(float(i%7)*0.035))
+ var obj = MultiMeshInstance3D.new()
+ obj.multimesh = mm
+ var mat = StandardMaterial3D.new()
+ mat.albedo_color = tint
+ mat.vertex_color_use_as_albedo = true
+ mat.roughness = 0.95
+ obj.material_override = mat
+ add_child(obj)
