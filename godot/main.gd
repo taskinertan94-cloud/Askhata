@@ -221,7 +221,10 @@ func spawn():
  tag.modulate = Color("#f3c6a0")
  e.add_child(tag)
  foes.append(e)
- health[e] = 35+level*8
+ var enemy_level := clampi(1 + int((24.0 - e.position.z) / 5.0), 1, 10)
+ e.set_meta("enemy_level", enemy_level)
+ e.set_meta("max_hp", 35 + enemy_level * 8)
+ health[e] = int(e.get_meta("max_hp"))
  hit_time[e] = 0.0
  windups[e] = 0.0
 func _input(event):
@@ -295,9 +298,9 @@ func _process(delta):
    windups[e] = maxf(0,float(windups[e])-delta)
    if float(windups[e]) == 0:
     if d <= 2.2 and hurt_cd <= 0:
-     hp -= maxf(1,7-defense_bonus()*0.3)
+     hp -= maxf(1,5+int(e.get_meta("enemy_level",1))*2-defense_bonus()*0.3)
      hurt_cd = 0.25
-     floating_text(hero.position,str(-int(maxf(1,7-gear_bonus("Zırh")*0.3))),Color("#ff7777"))
+     floating_text(hero.position,str(-int(maxf(1,5+int(e.get_meta("enemy_level",1))*2-defense_bonus()*0.3))),Color("#ff7777"))
     hit_time[e] = 1.4
   elif d < 12 and d > 1.5:
    var toward = hero.position-e.position
@@ -308,7 +311,7 @@ func _process(delta):
    animate_legs(e,0,0)
   var tag = e.get_node_or_null("EnemyTag") as Label3D
   if tag:
-   tag.text = "%s | Lv %d\n%d/%d" % [e.get_meta("species","Kurt"),level,int(health[e]),35+level*8]
+   tag.text = "%s | Lv %d\n%d/%d" % [e.get_meta("species","Kurt"),int(e.get_meta("enemy_level",1)),int(health[e]),int(e.get_meta("max_hp",43))]
   hit_time[e] -= delta
   if d <= 1.6 and hit_time[e] <= 0 and float(windups[e]) == 0:
    var toward = hero.position-e.position
@@ -343,8 +346,8 @@ func _process(delta):
  target_label.visible = nearest != null
  target_bar.visible = nearest != null
  if nearest != null:
-  target_label.text = "%s | Lv %d" % [nearest.get_meta("species","Kurt"),level]
-  target_bar.max_value = 35+level*8
+  target_label.text = "%s | Lv %d" % [nearest.get_meta("species","Kurt"),int(nearest.get_meta("enemy_level",1))]
+  target_bar.max_value = int(nearest.get_meta("max_hp",43))
   target_bar.value = health[nearest]
  map_panel.queue_redraw()
  status.text = "GÖK ALP | Lv %d | HP %d | XP %d/%d\nAltın %d | Cevher %d | Silah +%d" % [level,int(hp),xp,level*100,gold,ore,upgrade]
@@ -435,10 +438,10 @@ func strike(radius: float, damage: float, single_target: MeshInstance3D = null, 
    death.tween_callback(e.queue_free)
    gold += 5
    ore += 1
-   xp += 12
+   xp += maxi(1, 8 + int(e.get_meta("enemy_level",1))*4 - maxi(0,level-int(e.get_meta("enemy_level",1)))*3)
    if randf() < 0.35 and inventory.size() < 40:
     drop_item(e.position)
-   if xp >= level*100:
+   if level < 99 and xp >= level*100:
     xp -= level*100
     level += 1
    save_game()
