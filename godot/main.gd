@@ -3,6 +3,7 @@ var hero: MeshInstance3D
 var camera: Camera3D
 var foes: Array[MeshInstance3D] = []
 var health := {}
+var asset_report := {}
 var hit_time := {}
 var hp := 100.0
 var gold := 0
@@ -532,12 +533,19 @@ func animate_legs(p: Node3D, phase: float, amplitude: float):
 
 func attach_asset(parent: Node3D, path: String) -> bool:
  if not ResourceLoader.exists(path):
+  report_asset(path, "MISSING")
   return false
  var scene = load(path) as PackedScene
  if scene == null:
+  report_asset(path, "INVALID_SCENE")
   return false
  var model = scene.instantiate() as Node3D
  if model == null:
+  report_asset(path, "INVALID_ROOT")
+  return false
+ if model.find_children("*","MeshInstance3D",true,false).is_empty() and not model is MeshInstance3D:
+  model.free()
+  report_asset(path, "NO_MESH")
   return false
  parent.add_child(model)
  model.position.y = -1.0
@@ -546,7 +554,14 @@ func attach_asset(parent: Node3D, path: String) -> bool:
  if not players.is_empty():
   parent.set_meta("animator",players[0])
   play_model(parent,["idle"])
+ report_asset(path, "LOADED clips=%d" % (players[0].get_animation_list().size() if not players.is_empty() else 0))
  return true
+
+func report_asset(path: String, result: String):
+ var key = path + " " + result
+ if asset_report.has(key): return
+ asset_report[key] = true
+ print("ASHKARA_ASSET ", key)
 func play_model(p: Node3D, choices: Array):
  if not p.has_meta("animator"): return
  var a = p.get_meta("animator") as AnimationPlayer
@@ -884,11 +899,17 @@ func forest_batch(mesh: Mesh, transforms: Array[Transform3D], tint: Color, textu
 
 func place_scenery(key: String, pos: Vector3, height: float, yaw: float = 0.0) -> bool:
  var path = "res://assets/"+key+".glb"
- if not ResourceLoader.exists(path): return false
+ if not ResourceLoader.exists(path):
+  report_asset(path, "MISSING")
+  return false
  var scene = load(path) as PackedScene
- if scene == null: return false
+ if scene == null:
+  report_asset(path, "INVALID_SCENE")
+  return false
  var model = scene.instantiate() as Node3D
- if model == null: return false
+ if model == null:
+  report_asset(path, "INVALID_ROOT")
+  return false
  var bounds = AABB()
  var first = true
  for mesh in model.find_children("*","MeshInstance3D",true,false):
@@ -902,6 +923,7 @@ func place_scenery(key: String, pos: Vector3, height: float, yaw: float = 0.0) -
   first = false
  if first or bounds.size.y < 0.01:
   model.free()
+  report_asset(path, "INVALID_BOUNDS")
   return false
  var pivot = Node3D.new()
  add_child(pivot)
@@ -911,6 +933,7 @@ func place_scenery(key: String, pos: Vector3, height: float, yaw: float = 0.0) -
  var factor = height/bounds.size.y
  model.scale = Vector3.ONE*factor
  model.position = -Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)*factor
+ report_asset(path, "LOADED scenery")
  return true
 
 func town_piece(pos: Vector3, size: Vector3, tint: Color) -> MeshInstance3D:
