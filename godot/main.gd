@@ -102,7 +102,7 @@ func _ready():
  env.environment.background_color = Color("#536476")
  env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
  env.environment.ambient_light_color = Color("#aab9c8")
- env.environment.ambient_light_energy = 0.48
+ env.environment.ambient_light_energy = 0.62
  sun.light_color = Color("#f4dfbc")
  sun.light_energy = 1.05
  env.environment.fog_enabled = true
@@ -159,7 +159,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.4b | Gök Alp"
+ hint.text = "ASHKARA V1.5a | Gök Alp"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
@@ -205,8 +205,11 @@ func spawn():
  var distance = randf_range(9,24)
  var e = shape(CapsuleMesh.new(),Vector3(cos(angle)*distance,1,sin(angle)*distance),Color("#873e32"))
  e.material_override = invisible_material()
- if not attach_asset(e,"res://assets/wolf.glb"):
-  build_wolf(e)
+ var species = ["wolf","bear","boar","deer"].pick_random()
+ if not attach_asset(e,"res://assets/"+species+".glb"):
+  species = "wolf"
+  if not attach_asset(e,"res://assets/wolf.glb"): build_wolf(e)
+ e.set_meta("species",{"wolf":"Kurt","bear":"Ayı","boar":"Yaban Domuzu","deer":"Geyik"}[species])
  var tag = Label3D.new()
  tag.name = "EnemyTag"
  tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -301,7 +304,7 @@ func _process(delta):
    animate_legs(e,0,0)
   var tag = e.get_node_or_null("EnemyTag") as Label3D
   if tag:
-   tag.text = "Kurt | Lv %d\n%d/%d" % [level,int(health[e]),35+level*8]
+   tag.text = "%s | Lv %d\n%d/%d" % [e.get_meta("species","Kurt"),level,int(health[e]),35+level*8]
   hit_time[e] -= delta
   if d <= 1.6 and hit_time[e] <= 0 and float(windups[e]) == 0:
    var toward = hero.position-e.position
@@ -336,7 +339,7 @@ func _process(delta):
  target_label.visible = nearest != null
  target_bar.visible = nearest != null
  if nearest != null:
-  target_label.text = "KURT | Lv %d" % level
+  target_label.text = "%s | Lv %d" % [nearest.get_meta("species","Kurt"),level]
   target_bar.max_value = 35+level*8
   target_bar.value = health[nearest]
  map_panel.queue_redraw()
@@ -840,14 +843,14 @@ func build_forest_detail():
   if absf(p.x+sin(p.z*0.18)*2)<2.2: continue
   grasses.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(0.08,rng.randf_range(0.15,0.38),0.08)),p))
  forest_batch(bark,trunks,Color("#ffffff"),"bark")
- forest_batch(needles,foliage,Color("#294631"))
+ forest_batch(needles,foliage,Color("#36583d"))
  forest_batch(needles,stones,Color("#ffffff"),"rock")
  var blade = CylinderMesh.new()
  blade.top_radius = 0
  blade.bottom_radius = 0.5
  blade.height = 1
  blade.radial_segments = 3
- forest_batch(blade,grasses,Color("#647748"))
+ forest_batch(blade,grasses,Color("#758d4d"))
 
 func forest_batch(mesh: Mesh, transforms: Array[Transform3D], tint: Color, texture_key: String = ""):
  var mm = MultiMesh.new()
