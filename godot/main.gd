@@ -21,6 +21,10 @@ var stick: Label
 var knob: Label
 var attack_pad: Label
 var trees: Array[MeshInstance3D] = []
+var hp_bar: ProgressBar
+var xp_bar: ProgressBar
+var map_panel: Control
+var skill_button: Button
 var swing := 0.0
 var windups := {}
 var hurt_cd := 0.0
@@ -107,15 +111,23 @@ func _ready():
  status = Label.new()
  ui.add_child(status)
  status.position = Vector2(18,12)
- button(ui,"Gök Darbesi",Vector2(790,20),func():
+ skill_button = button(ui,"Gök Darbesi",Vector2(790,20),func():
   if skill_cd <= 0:
    skill_cd = 8
    strike(6,35+upgrade*5))
  button(ui,"Demirci",Vector2(650,20),forge)
+ hp_bar = make_bar(ui,Vector2(18,65),Color("#a83c36"))
+ xp_bar = make_bar(ui,Vector2(18,85),Color("#c6a05b"))
+ map_panel = Control.new()
+ ui.add_child(map_panel)
+ map_panel.position = Vector2(790,85)
+ map_panel.size = Vector2(140,140)
+ map_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ map_panel.draw.connect(draw_map)
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V0.9a | Altay"
+ hint.text = "ASHKARA V1.0a | Altay"
  hint.position = Vector2(350,400)
  stick = pad(ui,"",Vector2(30,245),110)
  knob = pad(ui,"",Vector2(65,280),40)
@@ -138,13 +150,14 @@ func pad(ui: CanvasLayer, title: String, pos: Vector2, extent: int) -> Label:
  l.text = title
  l.mouse_filter = Control.MOUSE_FILTER_IGNORE
  return l
-func button(ui: CanvasLayer, title: String, pos: Vector2, action: Callable):
+func button(ui: CanvasLayer, title: String, pos: Vector2, action: Callable) -> Button:
  var b = Button.new()
  ui.add_child(b)
  b.text = title
  b.position = pos
  b.size = Vector2(130,50)
  b.pressed.connect(action)
+ return b
 func shape(mesh: Mesh, pos: Vector3, color: Color) -> MeshInstance3D:
  var obj = MeshInstance3D.new()
  obj.mesh = mesh
@@ -261,6 +274,12 @@ func _process(delta):
   save_game()
  camera.position = hero.position+Vector3(10,15,10)
  camera.look_at(hero.position)
+ hp_bar.value = hp
+ xp_bar.max_value = level*100
+ xp_bar.value = xp
+ skill_button.disabled = skill_cd > 0
+ skill_button.text = "Gök %.1fs" % skill_cd if skill_cd > 0 else "Gök Darbesi"
+ map_panel.queue_redraw()
  status.text = "ALP | Lv %d | HP %d | XP %d/%d\nAltın %d | Cevher %d | Silah +%d" % [level,int(hp),xp,level*100,gold,ore,upgrade]
 func strike(radius: float, damage: float):
  swing = 1.0
@@ -421,3 +440,33 @@ func play_model(p: Node3D, choices: Array):
     if a.current_animation != clip or not a.is_playing():
      a.play(clip,0.12)
     return
+
+func make_bar(ui: CanvasLayer, pos: Vector2, tint: Color) -> ProgressBar:
+ var bar = ProgressBar.new()
+ ui.add_child(bar)
+ bar.position = pos
+ bar.size = Vector2(220,14)
+ bar.show_percentage = false
+ bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var bg = StyleBoxFlat.new()
+ bg.bg_color = Color("#20241f")
+ bg.set_corner_radius_all(4)
+ var fill = StyleBoxFlat.new()
+ fill.bg_color = tint
+ fill.set_corner_radius_all(4)
+ bar.add_theme_stylebox_override("background",bg)
+ bar.add_theme_stylebox_override("fill",fill)
+ return bar
+
+func draw_map():
+ var center = Vector2(70,70)
+ map_panel.draw_circle(center,68,Color(0.06,0.10,0.08,0.88))
+ map_panel.draw_arc(center,68,0,TAU,64,Color("#c9a66b"),2,true)
+ map_panel.draw_line(Vector2(70,8),Vector2(70,132),Color(1,1,1,0.12))
+ map_panel.draw_line(Vector2(8,70),Vector2(132,70),Color(1,1,1,0.12))
+ for e in foes:
+  var offset = e.position-hero.position
+  var point = Vector2(offset.x-offset.z,offset.x+offset.z)*2.1
+  if point.length() < 62:
+   map_panel.draw_circle(center+point,3,Color("#e56c54"))
+ map_panel.draw_circle(center,4,Color("#f5d58b"))
