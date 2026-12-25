@@ -86,6 +86,7 @@ func _ready():
  hero.material_override = invisible_material()
  if not attach_asset(hero,"res://assets/alp.glb"):
   build_alp(hero)
+ build_weapon_visuals()
  camera = Camera3D.new()
  add_child(camera)
  camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -122,7 +123,7 @@ func _ready():
    skill_cd = 8
    strike(6,35+upgrade*5+attack_bonus()))
  button(ui,"Çanta",Vector2(810,12),toggle_bag)
- weapon_button = button(ui,"KILIÇ",Vector2(610,12),switch_weapon)
+ weapon_button = button(ui,"HANÇER",Vector2(610,12),switch_weapon)
  weapon_button.size = Vector2(110,42)
  build_bag(ui)
  dash_button = round_skill(ui,"ATIL",Vector2(840,205),func():
@@ -158,7 +159,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.4a | Gök Alp"
+ hint.text = "ASHKARA V1.4b | Gök Alp"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
@@ -248,9 +249,9 @@ func _process(delta):
  attack_pad.modulate = Color(1,0.7,0.4) if attack_finger != -1 else Color.WHITE
  swing = maxf(0,swing-delta*4)
  hero.rotation_degrees.z = 0
- var sword = hero.get_node_or_null("SwordPivot") as Node3D
- if sword:
-  sword.rotation.y = -0.5 + sin(swing*PI)*2.2
+ for side in [-1,1]:
+  var dagger = hero.get_node_or_null("Dagger%d" % side) as Node3D
+  if dagger: dagger.rotation.y = side*(-0.5 + sin(swing*PI)*2.2)
  for tree in trees:
   var offset = tree.position-hero.position
   tree.visible = not (offset.x > -0.5 and offset.z > -0.5 and Vector2(offset.x,offset.z).length() < 5)
@@ -276,9 +277,9 @@ func _process(delta):
  hero.position.x = clampf(hero.position.x,-48,48)
  hero.position.z = clampf(hero.position.z,-48,48)
  if (attack_finger != -1 or Input.is_key_pressed(KEY_SPACE)) and cooldown <= 0:
-  cooldown = 0.65 if weapon_mode == 0 else 0.9
+  cooldown = 0.42 if weapon_mode == 0 else 0.9
   if weapon_mode == 0:
-   strike(3,14+upgrade*4+gear_bonus("Silah"))
+   strike(2.4,10+upgrade*3+gear_bonus("Silah"))
   else:
    shoot_arrow()
  for e in foes:
@@ -340,11 +341,35 @@ func _process(delta):
   target_bar.value = health[nearest]
  map_panel.queue_redraw()
  status.text = "GÖK ALP | Lv %d | HP %d | XP %d/%d\nAltın %d | Cevher %d | Silah +%d" % [level,int(hp),xp,level*100,gold,ore,upgrade]
+func build_weapon_visuals():
+ for side in [-1,1]:
+  var pivot = Node3D.new()
+  pivot.name = "Dagger%d" % side
+  hero.add_child(pivot)
+  pivot.position = Vector3(side*0.36,-0.12,0.12)
+  part(pivot,Vector3(0,0,0.23),Vector3(0.085,0.045,0.42),Color("#c1d0d8"))
+  part(pivot,Vector3(0,0,0.02),Vector3(0.16,0.07,0.06),Color("#b18a43"))
+  part(pivot,Vector3(0,0,-0.08),Vector3(0.065,0.065,0.16),Color("#443027"))
+ var bow = Node3D.new()
+ bow.name = "BowVisual"
+ hero.add_child(bow)
+ bow.position = Vector3(-0.36,0,0.25)
+ for i in range(9):
+  var t = float(i)/8.0
+  var angle = lerpf(-1.1,1.1,t)
+  var limb = part(bow,Vector3(0,sin(angle)*0.45,cos(angle)*0.25),Vector3(0.055,0.14,0.065),Color("#815735"))
+  limb.rotation.x = angle*0.5
+ part(bow,Vector3(0,0,0.113),Vector3(0.012,0.8,0.012),Color("#e4d8b8"))
+ bow.hide()
+
 func switch_weapon():
  weapon_mode = 1-weapon_mode
- weapon_button.text = "KILIÇ" if weapon_mode == 0 else "YAY"
- var sword = hero.get_node_or_null("SwordPivot") as Node3D
- if sword: sword.visible = weapon_mode == 0
+ weapon_button.text = "HANÇER" if weapon_mode == 0 else "YAY"
+ for side in [-1,1]:
+  var dagger = hero.get_node_or_null("Dagger%d" % side) as Node3D
+  if dagger: dagger.visible = weapon_mode == 0
+ var bow = hero.get_node_or_null("BowVisual") as Node3D
+ if bow: bow.visible = weapon_mode == 1
 
 func shoot_arrow():
  if town: return
@@ -473,8 +498,7 @@ func build_alp(p: Node3D):
   leg.set_meta("phase",side)
   part(leg,Vector3(0,-0.25,0),Vector3(0.22,0.50,0.23),leather)
   part(leg,Vector3(0,-0.51,0.07),Vector3(0.24,0.19,0.36),steel)
- part(p,Vector3(0.48,0.05,0.38),Vector3(0.10,0.10,0.95),steel)
- part(p,Vector3(0.48,0.05,-0.04),Vector3(0.30,0.12,0.10),Color("#b18a43"))
+
 func build_wolf(p: Node3D):
  var fur = Color("#55504b")
  part(p,Vector3(0,-0.43,0),Vector3(0.56,0.58,1.28),fur,true)
@@ -512,13 +536,6 @@ func attach_asset(parent: Node3D, path: String) -> bool:
  parent.add_child(model)
  model.position.y = -1.0
  model.scale = Vector3.ONE * (0.58 if parent == hero else 0.48)
- if parent == hero:
-  var pivot = Node3D.new()
-  pivot.name = "SwordPivot"
-  parent.add_child(pivot)
-  pivot.position = Vector3(0.33,-0.12,0.12)
-  part(pivot,Vector3(0,0,0.42),Vector3(0.07,0.07,0.8),Color("#b9c5cf"))
-  part(pivot,Vector3(0,0,0.04),Vector3(0.24,0.09,0.09),Color("#b18a43"))
  var players = model.find_children("*","AnimationPlayer",true,false)
  if not players.is_empty():
   parent.set_meta("animator",players[0])
