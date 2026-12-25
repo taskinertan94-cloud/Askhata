@@ -84,6 +84,7 @@ jobs:
           cp -a /tmp/site/godot-preview /tmp/site/godot-v07
           cp -a /tmp/site/godot-preview /tmp/site/godot-v07b
           cp -a /tmp/site/godot-preview /tmp/site/godot-v08
+          cp -a /tmp/site/godot-preview /tmp/site/godot-v10a
       - uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/site
