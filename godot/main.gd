@@ -159,7 +159,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.5a | Gök Alp"
+ hint.text = "ASHKARA V1.5b | Gök Alp"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
@@ -205,11 +205,11 @@ func spawn():
  var distance = randf_range(9,24)
  var e = shape(CapsuleMesh.new(),Vector3(cos(angle)*distance,1,sin(angle)*distance),Color("#873e32"))
  e.material_override = invisible_material()
- var species = ["wolf","bear","boar","deer"].pick_random()
+ var species = ["wolf","bear","boar","deer","goblin","orc","spider"].pick_random()
  if not attach_asset(e,"res://assets/"+species+".glb"):
   species = "wolf"
   if not attach_asset(e,"res://assets/wolf.glb"): build_wolf(e)
- e.set_meta("species",{"wolf":"Kurt","bear":"Ayı","boar":"Yaban Domuzu","deer":"Geyik"}[species])
+ e.set_meta("species",{"wolf":"Kurt","bear":"Ayı","boar":"Yaban Domuzu","deer":"Geyik","goblin":"Orman İyesi","orc":"Kara Muhafız","spider":"Dev Örümcek"}[species])
  var tag = Label3D.new()
  tag.name = "EnemyTag"
  tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -824,6 +824,7 @@ func build_forest_detail():
   if p.z > 27 and absf(p.x) < 14: continue
   if p.length() < 5 or absf(p.x+sin(p.z*0.18)*2) < 3: continue
   var h = rng.randf_range(0.75,1.35)
+  if place_scenery("tree",p,4.8*h,rng.randf()*TAU): continue
   trunks.append(Transform3D(Basis.IDENTITY.scaled(Vector3(h,h,h)),p+Vector3.UP*2.25*h))
   for layer in range(6):
    var radius = (1.55-layer*0.20)*h
@@ -836,6 +837,7 @@ func build_forest_detail():
   var p = Vector3(rng.randf_range(-47,47),0.18,rng.randf_range(-47,47))
   if p.z > 27 and absf(p.x) < 14: continue
   if absf(p.x+sin(p.z*0.18)*2)<2.5: continue
+  if i%3 == 0 and place_scenery("rock",p,0.8,rng.randf()*TAU): continue
   stones.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(rng.randf_range(0.25,1.3),rng.randf_range(0.2,0.65),rng.randf_range(0.3,1.1))),p))
  for i in range(3200):
   var p = Vector3(rng.randf_range(-48,48),0.16,rng.randf_range(-48,48))
@@ -877,6 +879,37 @@ func forest_batch(mesh: Mesh, transforms: Array[Transform3D], tint: Color, textu
  obj.material_override = mat
  add_child(obj)
 
+func place_scenery(key: String, pos: Vector3, height: float, yaw: float = 0.0) -> bool:
+ var path = "res://assets/"+key+".glb"
+ if not ResourceLoader.exists(path): return false
+ var scene = load(path) as PackedScene
+ if scene == null: return false
+ var model = scene.instantiate() as Node3D
+ if model == null: return false
+ var bounds = AABB()
+ var first = true
+ for mesh in model.find_children("*","MeshInstance3D",true,false):
+  var transform := Transform3D.IDENTITY
+  var node: Node3D = mesh
+  while node != model:
+   transform = node.transform * transform
+   node = node.get_parent() as Node3D
+  var box: AABB = transform * mesh.get_aabb()
+  bounds = box if first else bounds.merge(box)
+  first = false
+ if first or bounds.size.y < 0.01:
+  model.free()
+  return false
+ var pivot = Node3D.new()
+ add_child(pivot)
+ pivot.position = pos
+ pivot.rotation.y = yaw
+ pivot.add_child(model)
+ var factor = height/bounds.size.y
+ model.scale = Vector3.ONE*factor
+ model.position = -Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)*factor
+ return true
+
 func town_piece(pos: Vector3, size: Vector3, tint: Color) -> MeshInstance3D:
  return part(town_root,pos,size,tint)
 
@@ -897,8 +930,9 @@ func build_town():
  town_piece(Vector3(0,3.8,29),Vector3(6,0.8,1.2),Color("#77736a"))
  for x in [-8,8]:
   for z in [34,44]:
-   town_piece(Vector3(x,1.6,z),Vector3(5,3.2,5),Color("#8c7960"))
    town_blocks.append(Rect2(Vector2(x-2.6,z-2.6),Vector2(5.2,5.2)))
+   if place_scenery("house",Vector3(x,0.35,z),4.5): continue
+   town_piece(Vector3(x,1.6,z),Vector3(5,3.2,5),Color("#8c7960"))
    for side in [-1,1]:
     var roof = town_piece(Vector3(x+side*1.25,3.7,z),Vector3(3.1,0.35,5.8),Color("#53392d"))
     roof.rotation.z = -side*0.48
