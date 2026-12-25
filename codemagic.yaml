@@ -1,0 +1,39 @@
+workflows:
+  ashkara-ios:
+    name: ASHKARA unsigned iPhone IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    scripts:
+      - name: Install Godot and templates
+        script: |
+          set -euo pipefail
+          BASE=https://github.com/godotengine/godot/releases/download/4.4.1-stable
+          curl -fL --retry 3 "$BASE/Godot_v4.4.1-stable_macos.universal.zip" -o editor.zip
+          unzip -q editor.zip
+          curl -fL --retry 3 "$BASE/Godot_v4.4.1-stable_export_templates.tpz" -o templates.zip
+          unzip -q templates.zip
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates"
+          mv templates "$HOME/Library/Application Support/Godot/export_templates/4.4.1.stable"
+      - name: Import and export unsigned Xcode project
+        script: |
+          set -euo pipefail
+          mkdir -p build/ios
+          Godot.app/Contents/MacOS/Godot --headless --path godot --editor --import --quit
+          Godot.app/Contents/MacOS/Godot --headless --path godot --export-debug iOS "$PWD/build/ios/ASHKARA.zip"
+          test -s build/ios/ASHKARA.zip
+      - name: Compile unsigned arm64 iPhone app
+        script: |
+          set -euo pipefail
+          mkdir -p build/xcode build/ipa/Payload
+          unzip -q build/ios/ASHKARA.zip -d build/xcode
+          PROJECT=$(find build/xcode -name '*.xcodeproj' -print -quit)
+          test -n "$PROJECT"
+          xcodebuild -project "$PROJECT" -configuration Debug -sdk iphoneos -arch arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CONFIGURATION_BUILD_DIR="$PWD/build/products" build
+          APP=$(find build/products -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP"
+          cp -R "$APP" build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../ASHKARA.ipa Payload
+          unzip -t ../ASHKARA.ipa
+    artifacts:
+      - build/ASHKARA.ipa
