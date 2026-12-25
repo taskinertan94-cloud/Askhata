@@ -27,6 +27,10 @@ var dash_cd := 0.0
 var heal_cd := 0.0
 var dash_button: Button
 var heal_button: Button
+var inventory: Array = []
+var equipped := {}
+var bag: PanelContainer
+var bag_list: VBoxContainer
 var hp_bar: ProgressBar
 var xp_bar: ProgressBar
 var map_panel: Control
@@ -44,6 +48,8 @@ func _ready():
    xp = int(d.get("xp",0))
    level = maxi(1,int(d.get("level",1)))
    upgrade = int(d.get("upgrade",0))
+   if d.get("inventory",[]) is Array: inventory = d.get("inventory",[])
+   if d.get("equipped",{}) is Dictionary: equipped = d.get("equipped",{})
  var ground = BoxMesh.new()
  ground.size = Vector3(100,0.2,100)
  var floor_mesh = shape(ground,Vector3(0,-0.1,0),Color("#394b32"))
@@ -121,8 +127,9 @@ func _ready():
  skill_button = round_skill(ui,"GÖK",Vector2(765,245),func():
   if skill_cd <= 0:
    skill_cd = 8
-   strike(6,35+upgrade*5))
- button(ui,"Menü / Demirci",Vector2(810,12),forge)
+   strike(6,35+upgrade*5+gear_bonus("Silah")))
+ button(ui,"Çanta",Vector2(810,12),toggle_bag)
+ build_bag(ui)
  dash_button = round_skill(ui,"ATIL",Vector2(840,205),func():
   if dash_cd <= 0:
    dash_cd = 5
@@ -153,7 +160,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.0b | Altay"
+ hint.text = "ASHKARA V1.1a | Altay"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
@@ -224,6 +231,7 @@ func _input(event):
    movement = Vector2.ZERO
   if event.index == attack_finger: attack_finger = -1
 func _unhandled_input(event):
+ if is_instance_valid(bag) and bag.visible: return
  if event is InputEventScreenTouch:
   if event.pressed:
    if event.position.x < 440 and event.position.y > 100 and finger == -1:
@@ -237,6 +245,7 @@ func _unhandled_input(event):
    if event.index == attack_finger: attack_finger = -1
 
 func _process(delta):
+ if is_instance_valid(bag) and bag.visible: return
  knob.position = Vector2(65,280)+movement*35
  attack_pad.modulate = Color(1,0.7,0.4) if attack_finger != -1 else Color.WHITE
  swing = maxf(0,swing-delta*4)
@@ -267,16 +276,16 @@ func _process(delta):
  hero.position.z = clampf(hero.position.z,-48,48)
  if (attack_finger != -1 or Input.is_key_pressed(KEY_SPACE)) and cooldown <= 0:
   cooldown = 0.65
-  strike(3,14+upgrade*4)
+  strike(3,14+upgrade*4+gear_bonus("Silah"))
  for e in foes:
   var d = e.position.distance_to(hero.position)
   if float(windups[e]) > 0:
    windups[e] = maxf(0,float(windups[e])-delta)
    if float(windups[e]) == 0:
     if d <= 2.2 and hurt_cd <= 0:
-     hp -= 7
+     hp -= maxf(1,7-gear_bonus("Zırh")*0.3)
      hurt_cd = 0.25
-     floating_text(hero.position,"-7",Color("#ff7777"))
+     floating_text(hero.position,str(-int(maxf(1,7-gear_bonus("Zırh")*0.3))),Color("#ff7777"))
     hit_time[e] = 1.4
   elif d < 12 and d > 1.5:
    var toward = hero.position-e.position
@@ -359,6 +368,8 @@ func strike(radius: float, damage: float):
    gold += 5
    ore += 1
    xp += 12
+   if randf() < 0.35 and inventory.size() < 40:
+    drop_item(e.position)
    if xp >= level*100:
     xp -= level*100
     level += 1
@@ -387,7 +398,7 @@ func forge():
   save_game()
 func save_game():
  var f = FileAccess.open("user://save.json",FileAccess.WRITE)
- if f: f.store_string(JSON.stringify({"gold":gold,"ore":ore,"xp":xp,"level":level,"upgrade":upgrade}))
+ if f: f.store_string(JSON.stringify({"gold":gold,"ore":ore,"xp":xp,"level":level,"upgrade":upgrade,"inventory":inventory,"equipped":equipped}))
 
 func invisible_material() -> StandardMaterial3D:
  var mat = StandardMaterial3D.new()
@@ -533,3 +544,78 @@ func round_skill(ui: CanvasLayer, title: String, pos: Vector2, action: Callable)
   b.add_theme_stylebox_override(state,panel)
  b.pressed.connect(action)
  return b
+
+func gear_bonus(slot: String) -> int:
+ var item = equipped.get(slot,{})
+ return int(item.get("power",0))
+
+func drop_item(pos: Vector3):
+ var slots = ["Silah","Zırh","Yüzük","Kolye"]
+ var slot: String = slots.pick_random()
+ var roll = randf()
+ var tier = "Sıradan" if roll < 0.65 else ("Nadir" if roll < 0.92 else "Destansı")
+ var mult = 1 if tier == "Sıradan" else (2 if tier == "Nadir" else 3)
+ var item = {"slot":slot,"tier":tier,"power":level*mult+randi_range(1,3)}
+ inventory.append(item)
+ floating_text(pos,tier+" "+slot,Color("#a5d9ff") if mult > 1 else Color.WHITE)
+
+func build_bag(ui: CanvasLayer):
+ bag = PanelContainer.new()
+ ui.add_child(bag)
+ bag.position = Vector2(220,35)
+ bag.size = Vector2(520,370)
+ var root = VBoxContainer.new()
+ bag.add_child(root)
+ var title = Label.new()
+ title.text = "ENVANTER / EKİPMAN"
+ root.add_child(title)
+ var close = Button.new()
+ close.text = "Kapat"
+ root.add_child(close)
+ close.pressed.connect(toggle_bag)
+ var smith = Button.new()
+ smith.text = "Demirci: Silahı yükselt"
+ root.add_child(smith)
+ smith.pressed.connect(func(): forge(); refresh_bag())
+ var scroll = ScrollContainer.new()
+ scroll.custom_minimum_size = Vector2(500,260)
+ root.add_child(scroll)
+ bag_list = VBoxContainer.new()
+ bag_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ scroll.add_child(bag_list)
+ bag.hide()
+
+func toggle_bag():
+ bag.visible = not bag.visible
+ movement = Vector2.ZERO
+ finger = -1
+ attack_finger = -1
+ if bag.visible: refresh_bag()
+
+func refresh_bag():
+ for child in bag_list.get_children():
+  bag_list.remove_child(child)
+  child.queue_free()
+ var info = Label.new()
+ info.text = "Kuşanılanlar: %d/4 | Çanta: %d/40" % [equipped.size(),inventory.size()]
+ bag_list.add_child(info)
+ for slot in equipped:
+  var item = equipped[slot]
+  var label = Label.new()
+  label.text = "%s: %s +%d" % [slot,item["tier"],item["power"]]
+  bag_list.add_child(label)
+ for i in range(inventory.size()):
+  var item = inventory[i]
+  var btn = Button.new()
+  btn.text = "%s %s +%d | Kuşan" % [item["tier"],item["slot"],item["power"]]
+  bag_list.add_child(btn)
+  btn.pressed.connect(equip_item.bind(i))
+
+func equip_item(index: int):
+ if index < 0 or index >= inventory.size(): return
+ var item = inventory.pop_at(index)
+ var slot = item["slot"]
+ if equipped.has(slot): inventory.append(equipped[slot])
+ equipped[slot] = item
+ save_game()
+ refresh_bag()
