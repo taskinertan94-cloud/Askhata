@@ -31,6 +31,11 @@ var inventory: Array = []
 var equipped := {}
 var bag: PanelContainer
 var bag_list: VBoxContainer
+var bag_grid: GridContainer
+var gear_list: VBoxContainer
+var detail: Label
+var selected := -1
+var bag_layer: CanvasLayer
 var hp_bar: ProgressBar
 var xp_bar: ProgressBar
 var map_panel: Control
@@ -160,7 +165,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.1a | Altay"
+ hint.text = "ASHKARA V1.1b | Altay"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
@@ -559,30 +564,61 @@ func drop_item(pos: Vector3):
  inventory.append(item)
  floating_text(pos,tier+" "+slot,Color("#a5d9ff") if mult > 1 else Color.WHITE)
 
-func build_bag(ui: CanvasLayer):
+
+func build_bag(_ui: CanvasLayer):
+ bag_layer = CanvasLayer.new()
+ bag_layer.layer = 20
+ add_child(bag_layer)
  bag = PanelContainer.new()
- ui.add_child(bag)
- bag.position = Vector2(220,35)
- bag.size = Vector2(520,370)
+ bag_layer.add_child(bag)
+ bag.position = Vector2.ZERO
+ bag.size = Vector2(960,440)
+ var skin = StyleBoxFlat.new()
+ skin.bg_color = Color("#171915")
+ skin.border_color = Color("#9c8050")
+ skin.set_border_width_all(2)
+ skin.content_margin_left = 16
+ skin.content_margin_right = 16
+ skin.content_margin_top = 8
+ skin.content_margin_bottom = 8
+ bag.add_theme_stylebox_override("panel",skin)
  var root = VBoxContainer.new()
  bag.add_child(root)
+ var header = HBoxContainer.new()
+ root.add_child(header)
  var title = Label.new()
- title.text = "ENVANTER / EKİPMAN"
- root.add_child(title)
+ title.text = "ALP  |  EKİPMAN VE ÇANTA"
+ title.modulate = Color("#e6c58d")
+ title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ header.add_child(title)
  var close = Button.new()
- close.text = "Kapat"
- root.add_child(close)
+ close.text = "KAPAT"
+ header.add_child(close)
  close.pressed.connect(toggle_bag)
- var smith = Button.new()
- smith.text = "Demirci: Silahı yükselt"
- root.add_child(smith)
- smith.pressed.connect(func(): forge(); refresh_bag())
+ var columns = HBoxContainer.new()
+ root.add_child(columns)
+ columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ gear_list = VBoxContainer.new()
+ gear_list.custom_minimum_size = Vector2(250,0)
+ columns.add_child(gear_list)
  var scroll = ScrollContainer.new()
- scroll.custom_minimum_size = Vector2(500,260)
- root.add_child(scroll)
- bag_list = VBoxContainer.new()
- bag_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- scroll.add_child(bag_list)
+ scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ scroll.custom_minimum_size = Vector2(630,0)
+ columns.add_child(scroll)
+ bag_grid = GridContainer.new()
+ bag_grid.columns = 8
+ scroll.add_child(bag_grid)
+ detail = Label.new()
+ detail.text = "Bir eşya seç"
+ root.add_child(detail)
+ var actions = HBoxContainer.new()
+ root.add_child(actions)
+ for action in ["Kuşan","Çıkar","Sat","Parçala","Demirci"]:
+  var btn = Button.new()
+  btn.text = action
+  btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+  actions.add_child(btn)
+  btn.pressed.connect(bag_action.bind(action))
  bag.hide()
 
 func toggle_bag():
@@ -590,32 +626,82 @@ func toggle_bag():
  movement = Vector2.ZERO
  finger = -1
  attack_finger = -1
+ selected = -1
  if bag.visible: refresh_bag()
 
-func refresh_bag():
- for child in bag_list.get_children():
-  bag_list.remove_child(child)
-  child.queue_free()
- var info = Label.new()
- info.text = "Kuşanılanlar: %d/4 | Çanta: %d/40" % [equipped.size(),inventory.size()]
- bag_list.add_child(info)
- for slot in equipped:
-  var item = equipped[slot]
-  var label = Label.new()
-  label.text = "%s: %s +%d" % [slot,item["tier"],item["power"]]
-  bag_list.add_child(label)
- for i in range(inventory.size()):
-  var item = inventory[i]
-  var btn = Button.new()
-  btn.text = "%s %s +%d | Kuşan" % [item["tier"],item["slot"],item["power"]]
-  bag_list.add_child(btn)
-  btn.pressed.connect(equip_item.bind(i))
+func tier_color(tier: String) -> Color:
+ match tier:
+  "Nadir": return Color("#78b9ff")
+  "Destansı": return Color("#c38aff")
+  _: return Color("#c7c7bd")
 
-func equip_item(index: int):
- if index < 0 or index >= inventory.size(): return
- var item = inventory.pop_at(index)
- var slot = item["slot"]
- if equipped.has(slot): inventory.append(equipped[slot])
- equipped[slot] = item
+func refresh_bag():
+ for parent in [gear_list,bag_grid]:
+  for child in parent.get_children():
+   parent.remove_child(child)
+   child.queue_free()
+ var info = Label.new()
+ info.text = "ALP Lv %d | Altın %d\nCevher %d | Çanta %d/40" % [level,gold,ore,inventory.size()]
+ gear_list.add_child(info)
+ for slot in ["Silah","Zırh","Yüzük","Kolye"]:
+  var item = equipped.get(slot,{})
+  var btn = Button.new()
+  btn.text = slot+"\n"+("%s +%d" % [item["tier"],item["power"]] if not item.is_empty() else "Boş")
+  btn.custom_minimum_size.y = 48
+  gear_list.add_child(btn)
+  btn.pressed.connect(select_gear.bind(slot))
+ for i in range(40):
+  var btn = Button.new()
+  btn.custom_minimum_size = Vector2(72,52)
+  bag_grid.add_child(btn)
+  var frame = StyleBoxFlat.new()
+  frame.bg_color = Color("#252822")
+  frame.set_border_width_all(1)
+  frame.border_color = Color("#65573d")
+  if i < inventory.size():
+   var item = inventory[i]
+   btn.text = "%s\n+%d" % [item["slot"],item["power"]]
+   frame.border_color = tier_color(item["tier"])
+   btn.add_theme_color_override("font_color",frame.border_color)
+   btn.pressed.connect(select_item.bind(i))
+  else:
+   btn.disabled = true
+  btn.add_theme_stylebox_override("normal",frame)
+  btn.add_theme_stylebox_override("disabled",frame)
+ detail.text = "Bir eşya seç"
+
+var selected_slot := ""
+func select_gear(slot: String):
+ selected = -1
+ selected_slot = slot
+ detail.text = slot+" | Çıkarmak için Çıkar tuşuna bas"
+
+func select_item(index: int):
+ selected = index
+ selected_slot = ""
+ var item = inventory[index]
+ var diff = int(item["power"])-gear_bonus(item["slot"])
+ detail.text = "%s %s +%d | Mevcut eşyaya göre %+d güç" % [item["tier"],item["slot"],item["power"],diff]
+
+func bag_action(action: String):
+ if action == "Demirci":
+  forge()
+ elif action == "Çıkar" and equipped.has(selected_slot) and inventory.size() < 40:
+  inventory.append(equipped[selected_slot])
+  equipped.erase(selected_slot)
+ elif selected >= 0 and selected < inventory.size():
+  if action == "Kuşan":
+   var item = inventory.pop_at(selected)
+   var slot = item["slot"]
+   if equipped.has(slot): inventory.append(equipped[slot])
+   equipped[slot] = item
+  elif action == "Sat":
+   var item = inventory.pop_at(selected)
+   gold += int(item["power"])*2
+  elif action == "Parçala":
+   var item = inventory.pop_at(selected)
+   ore += maxi(1,int(item["power"]/3.0))
+ selected = -1
+ selected_slot = ""
  save_game()
  refresh_bag()
