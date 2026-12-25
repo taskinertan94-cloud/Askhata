@@ -58,7 +58,7 @@ jobs:
               print(chosen,score(chosen))
               shutil.copyfile(chosen,out/(target+".glb"))
           for key,folder,terms in [("tree","simple_nature_pack",("pine","tree")),("rock","simple_nature_pack",("rock","stone")),("house","medieval_village_pack",("house","inn"))]:
-              choices=[p for p in files if folder in p.parts and any(t in p.stem.lower() for t in terms)]
+              choices=[p for p in files if any(t in p.stem.lower() for t in terms) and any(k in str(p.parent).lower() for k in (("nature","tree") if key != "house" else ("medieval","village")))]
               if choices:
                   chosen=max(choices,key=lambda p:p.stat().st_size)
                   shutil.copyfile(chosen,out/(key+".glb")); print("Scenery:",chosen)
@@ -112,6 +112,7 @@ jobs:
           cp -a /tmp/site/godot-preview /tmp/site/godot-v13b
           cp -a /tmp/site/godot-preview /tmp/site/godot-v15a
           cp -a /tmp/site/godot-preview /tmp/site/godot-v15b
+          cp -a /tmp/site/godot-preview /tmp/site/godot-v16a
       - uses: actions/upload-pages-artifact@v3
         with:
           path: /tmp/site
