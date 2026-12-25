@@ -43,6 +43,8 @@ var skill_button: Button
 var swing := 0.0
 var windups := {}
 var hurt_cd := 0.0
+var weapon_mode := 0
+var weapon_button: Button
 var town := true
 var town_root: Node3D
 var interact_button: Button
@@ -120,6 +122,8 @@ func _ready():
    skill_cd = 8
    strike(6,35+upgrade*5+attack_bonus()))
  button(ui,"Çanta",Vector2(810,12),toggle_bag)
+ weapon_button = button(ui,"KILIÇ",Vector2(610,12),switch_weapon)
+ weapon_button.size = Vector2(110,42)
  build_bag(ui)
  dash_button = round_skill(ui,"ATIL",Vector2(840,205),func():
   if dash_cd <= 0:
@@ -154,7 +158,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.3b | Ötüken"
+ hint.text = "ASHKARA V1.4a | Gök Alp"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
@@ -272,8 +276,11 @@ func _process(delta):
  hero.position.x = clampf(hero.position.x,-48,48)
  hero.position.z = clampf(hero.position.z,-48,48)
  if (attack_finger != -1 or Input.is_key_pressed(KEY_SPACE)) and cooldown <= 0:
-  cooldown = 0.65
-  strike(3,14+upgrade*4+gear_bonus("Silah"))
+  cooldown = 0.65 if weapon_mode == 0 else 0.9
+  if weapon_mode == 0:
+   strike(3,14+upgrade*4+gear_bonus("Silah"))
+  else:
+   shoot_arrow()
  for e in foes:
   var d = e.position.distance_to(hero.position)
   if float(windups[e]) > 0:
@@ -332,15 +339,45 @@ func _process(delta):
   target_bar.max_value = 35+level*8
   target_bar.value = health[nearest]
  map_panel.queue_redraw()
- status.text = "ALP | Lv %d | HP %d | XP %d/%d\nAltın %d | Cevher %d | Silah +%d" % [level,int(hp),xp,level*100,gold,ore,upgrade]
-func strike(radius: float, damage: float):
+ status.text = "GÖK ALP | Lv %d | HP %d | XP %d/%d\nAltın %d | Cevher %d | Silah +%d" % [level,int(hp),xp,level*100,gold,ore,upgrade]
+func switch_weapon():
+ weapon_mode = 1-weapon_mode
+ weapon_button.text = "KILIÇ" if weapon_mode == 0 else "YAY"
+ var sword = hero.get_node_or_null("SwordPivot") as Node3D
+ if sword: sword.visible = weapon_mode == 0
+
+func shoot_arrow():
  if town: return
+ var target: MeshInstance3D = null
+ var distance := 9.0
+ for e in foes:
+  var d = e.position.distance_to(hero.position)
+  if d < distance:
+   target = e
+   distance = d
+ if target == null: return
+ var direction = target.position-hero.position
+ hero.rotation.y = atan2(direction.x,direction.z)
+ var arrow_mesh = BoxMesh.new()
+ arrow_mesh.size = Vector3(0.045,0.045,0.65)
+ var arrow = shape(arrow_mesh,hero.position+Vector3.UP*0.15,Color("#e6c68b"))
+ arrow.look_at(target.position+Vector3.UP*0.15)
+ var tween = create_tween()
+ tween.tween_property(arrow,"position",target.position+Vector3.UP*0.15,0.18)
+ tween.tween_callback(arrow.queue_free)
+ strike(distance+0.1,0.0, target, 18+upgrade*4+gear_bonus("Silah"))
+
+func strike(radius: float, damage: float, single_target: MeshInstance3D = null, arrow_damage: float = 0.0):
+ if town: return
+ if single_target != null:
+  damage = arrow_damage
  swing = 1.0
- play_model(hero,["attack","slash","sword"])
+ play_model(hero,["attack","slash","sword"] if single_target == null else ["shoot","bow","attack"])
  var ring = TorusMesh.new()
  ring.inner_radius = radius*0.85
  ring.outer_radius = radius
  var effect = shape(ring,hero.position-Vector3.UP*0.85,Color("#f3bd62"))
+ effect.visible = single_target == null
  var mat = effect.material_override as StandardMaterial3D
  mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
  mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -349,6 +386,7 @@ func strike(radius: float, damage: float):
  tween.tween_callback(effect.queue_free)
  for i in range(foes.size()-1,-1,-1):
   var e = foes[i]
+  if single_target != null and e != single_target: continue
   if e.position.distance_to(hero.position)>radius: continue
   health[e] -= damage
   floating_text(e.position,str(int(damage)),Color("#ffd27a"))
