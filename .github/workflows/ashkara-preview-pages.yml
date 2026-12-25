@@ -68,7 +68,7 @@ jobs:
           out=pathlib.Path(sys.argv[1])
           url="https://api.polyhaven.com/files/forest_ground_01"
           try:
-              with urllib.request.urlopen(url,timeout=30) as r: data=json.load(r)
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ASHKARA/1.7 (https://github.com/taskinertan94-cloud/Askhata; game asset import)"}),timeout=30) as r: data=json.load(r)
               for kind,target in [("diff","forest_diff.jpg"),("nor_gl","forest_normal.jpg")]:
                   entry=data[kind]["1k"]["jpg"]
                   urllib.request.urlretrieve(entry["url"],out/target)
@@ -81,7 +81,7 @@ jobs:
           out=pathlib.Path(sys.argv[1])
           for asset,key in [("pine_bark","bark"),("mossy_rock","rock"),("forest_ground_01","forest")]:
               try:
-                  with urllib.request.urlopen("https://api.polyhaven.com/files/"+asset,timeout=30) as r: data=json.load(r)
+                  with urllib.request.urlopen(urllib.request.Request("https://api.polyhaven.com/files/"+asset,headers={"User-Agent":"ASHKARA/1.7 (https://github.com/taskinertan94-cloud/Askhata; game asset import)"}),timeout=30) as r: data=json.load(r)
                   for kind,suffix in [("diff","diff"),("nor_gl","normal")]:
                       entry=data[kind]["1k"]["jpg"]
                       urllib.request.urlretrieve(entry["url"],out/(key+"_"+suffix+".jpg"))
@@ -96,10 +96,10 @@ jobs:
           import pathlib, urllib.request, json, sys, subprocess
           out=pathlib.Path(sys.argv[1])
           for asset,key in [("pine_tree_01","tree")]:
-              with urllib.request.urlopen("https://api.polyhaven.com/files/"+asset,timeout=60) as r: data=json.load(r)
+              with urllib.request.urlopen(urllib.request.Request("https://api.polyhaven.com/files/"+asset,headers={"User-Agent":"ASHKARA/1.7 (https://github.com/taskinertan94-cloud/Askhata; game asset import)"}),timeout=60) as r: data=json.load(r)
               entry=data["blend"]["1k"]["blend"]
               folder=pathlib.Path("/tmp")/asset; folder.mkdir(exist_ok=True)
-              src=folder/"source.blend"
+              src=folder/(asset+"_1k.blend")
               urllib.request.urlretrieve(entry["url"],src)
               for rel,dep in entry.get("include",{}).items():
                   dest=folder/rel; dest.parent.mkdir(parents=True,exist_ok=True)
@@ -108,7 +108,7 @@ jobs:
               script.write_text("import bpy,sys\nfor obj in list(bpy.context.scene.objects):\n if obj.type == 'MESH':\n  bpy.context.view_layer.objects.active=obj\n  if len(obj.data.polygons)>12000:\n   mod=obj.modifiers.new('Mobile','DECIMATE'); mod.ratio=12000/len(obj.data.polygons); bpy.ops.object.modifier_apply(modifier=mod.name)\nbpy.ops.export_scene.gltf(filepath=sys.argv[-1],export_format='GLB')\n")
               subprocess.run(["blender","-b",str(src),"-t","2","--python",str(script),"--",str(out/(key+".glb"))],check=True)
               assert (out/(key+".glb")).stat().st_size>10000
-              print("Realistic asset exported:",key)
+              print("Realistic asset exported:",key,(out/(key+".glb")).stat().st_size,"bytes; source: Poly Haven CC0")
           PY
       - name: Stage existing site and export preview
         run: |
