@@ -43,6 +43,12 @@ var skill_button: Button
 var swing := 0.0
 var windups := {}
 var hurt_cd := 0.0
+var town := true
+var town_root: Node3D
+var interact_button: Button
+var quest_label: Label
+var town_npcs := {}
+var town_blocks: Array[Rect2] = []
 func _ready():
  var file = FileAccess.open("user://save.json", FileAccess.READ)
  if file:
@@ -101,7 +107,8 @@ func _ready():
  env.environment.fog_density = 0.012
  add_child(env)
  build_forest_detail()
- for i in range(12): spawn()
+ build_town()
+ hero.position = Vector3(0,1,39)
  var ui = CanvasLayer.new()
  add_child(ui)
  status = Label.new()
@@ -117,7 +124,7 @@ func _ready():
  dash_button = round_skill(ui,"ATIL",Vector2(840,205),func():
   if dash_cd <= 0:
    dash_cd = 5
-   hero.position += Vector3(sin(hero.rotation.y),0,cos(hero.rotation.y))*4)
+   if not town: hero.position += Vector3(sin(hero.rotation.y),0,cos(hero.rotation.y))*4)
  heal_button = round_skill(ui,"ŞİFA",Vector2(765,345),func():
   if heal_cd <= 0:
    heal_cd = 20
@@ -131,7 +138,10 @@ func _ready():
  var quest = Label.new()
  ui.add_child(quest)
  quest.position = Vector2(18,100)
- quest.text = "ALTAY ORMANI\nKurtları avla ve güçlen"
+ quest_label = quest
+ quest.text = "ÖTÜKEN\nDemirciye veya şehir kapısına git"
+ interact_button = button(ui,"Etkileşim",Vector2(610,345),town_interact)
+ interact_button.hide()
  hp_bar = make_bar(ui,Vector2(18,58),Color("#a83c36"))
  xp_bar = make_bar(ui,Vector2(0,426),Color("#c6a05b"))
  map_panel = Control.new()
@@ -144,7 +154,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.2a | Altay"
+ hint.text = "ASHKARA V1.3a | Ötüken"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
@@ -255,7 +265,10 @@ func _process(delta):
   animate_legs(hero,Time.get_ticks_msec()*0.012,0.55)
  else:
   animate_legs(hero,0,0)
- hero.position += direction*5*delta
+ var next_pos = hero.position + direction*5*delta
+ if not town or not town_blocked(next_pos): hero.position = next_pos
+ if town: hero.position.z = clampf(hero.position.z,28,48)
+ update_town_interaction()
  hero.position.x = clampf(hero.position.x,-48,48)
  hero.position.z = clampf(hero.position.z,-48,48)
  if (attack_finger != -1 or Input.is_key_pressed(KEY_SPACE)) and cooldown <= 0:
@@ -291,7 +304,7 @@ func _process(delta):
    floating_text(e.position,"!",Color("#ff9b50"))
  if hp <= 0:
   hp = 100
-  hero.position = Vector3(0,1,0)
+  hero.position = Vector3(0,1,26)
   gold = maxi(0,gold-10)
   save_game()
  camera.position = hero.position+Vector3(10,15,10)
@@ -321,6 +334,7 @@ func _process(delta):
  map_panel.queue_redraw()
  status.text = "ALP | Lv %d | HP %d | XP %d/%d\nAltın %d | Cevher %d | Silah +%d" % [level,int(hp),xp,level*100,gold,ore,upgrade]
 func strike(radius: float, damage: float):
+ if town: return
  swing = 1.0
  play_model(hero,["attack","slash","sword"])
  var ring = TorusMesh.new()
@@ -374,6 +388,7 @@ func floating_text(pos: Vector3, value: String, tint: Color):
  tween.tween_property(label,"modulate",Color(tint.r,tint.g,tint.b,0),0.55)
  tween.chain().tween_callback(label.queue_free)
 func forge():
+ if not town or hero.position.distance_to(Vector3(-5,1,39)) > 3: return
  var cost = 10+upgrade*5
  if upgrade<20 and gold>=cost and ore>=int(cost/2.0):
   gold -= cost
@@ -593,7 +608,7 @@ func build_bag(_ui: CanvasLayer):
  root.add_child(detail)
  var actions = HBoxContainer.new()
  root.add_child(actions)
- for action in ["Kuşan","Çıkar","Sat","Parçala","Demirci"]:
+ for action in ["Kuşan","Çıkar","Sat","Parçala"]:
   var btn = Button.new()
   btn.text = action
   btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -793,3 +808,100 @@ func forest_batch(mesh: Mesh, transforms: Array[Transform3D], tint: Color):
  mat.roughness = 0.95
  obj.material_override = mat
  add_child(obj)
+
+func town_piece(pos: Vector3, size: Vector3, tint: Color) -> MeshInstance3D:
+ return part(town_root,pos,size,tint)
+
+func build_town():
+ town_root = Node3D.new()
+ add_child(town_root)
+ town_piece(Vector3(0,0.16,39),Vector3(26,0.32,20),Color("#62594c"))
+ for x in range(-12,13):
+  for z in range(30,49):
+   if (x+z)%2 == 0:
+    town_piece(Vector3(x,0.35,z),Vector3(0.96,0.08,0.96),Color("#777064"))
+ for x in [-12,12]:
+  town_piece(Vector3(x,1.5,39),Vector3(0.8,3,20),Color("#494a45"))
+ for x in [-8,8]:
+  town_piece(Vector3(x,1.5,29),Vector3(8,3,0.8),Color("#494a45"))
+ for x in [-3,3]:
+  town_piece(Vector3(x,2,29),Vector3(1.5,4,1.5),Color("#77736a"))
+ town_piece(Vector3(0,3.8,29),Vector3(6,0.8,1.2),Color("#77736a"))
+ for x in [-8,8]:
+  for z in [34,44]:
+   town_piece(Vector3(x,1.6,z),Vector3(5,3.2,5),Color("#8c7960"))
+   town_blocks.append(Rect2(Vector2(x-2.6,z-2.6),Vector2(5.2,5.2)))
+   for side in [-1,1]:
+    var roof = town_piece(Vector3(x+side*1.25,3.7,z),Vector3(3.1,0.35,5.8),Color("#53392d"))
+    roof.rotation.z = -side*0.48
+   town_piece(Vector3(x,1,z+2.52),Vector3(1,2,0.1),Color("#392b20"))
+   for dx in [-1.5,1.5]:
+    town_piece(Vector3(x+dx,1.9,z+2.54),Vector3(0.65,0.8,0.12),Color("#c28a43"))
+ for entry in [["Demirci",Vector3(-5,1,39)],["Tüccar",Vector3(5,1,39)],["Şifacı",Vector3(0,1,45)],["Altay Ormanları",Vector3(0,1,30)]]:
+  var label = Label3D.new()
+  label.text = entry[0]
+  label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+  label.font_size = 42
+  label.pixel_size = 0.012
+  town_root.add_child(label)
+  label.position = entry[1]+Vector3.UP*1.4
+  town_npcs[entry[0]] = entry[1]
+  if entry[0] != "Altay Ormanları":
+   var npc = Node3D.new()
+   town_root.add_child(npc)
+   npc.position = entry[1]
+   build_alp(npc)
+ for x in [-4,4]:
+  var torch = town_piece(Vector3(x,1.2,31),Vector3(0.16,2.4,0.16),Color("#3d2c20"))
+  var light = OmniLight3D.new()
+  torch.add_child(light)
+  light.position = Vector3(0,0.6,0)
+  light.light_color = Color("#ffab50")
+  light.light_energy = 1.5
+  light.omni_range = 5
+
+func town_blocked(pos: Vector3) -> bool:
+ if absf(pos.x)>11.5: return true
+ for rect in town_blocks:
+  if rect.has_point(Vector2(pos.x,pos.z)): return true
+ return false
+
+func update_town_interaction():
+ if not is_instance_valid(interact_button): return
+ interact_button.hide()
+ if town:
+  for key in town_npcs:
+   if hero.position.distance_to(town_npcs[key]) < 2.8:
+    interact_button.text = key
+    interact_button.show()
+    return
+ elif hero.position.distance_to(Vector3(0,1,26)) < 3:
+  interact_button.text = "Ötüken"
+  interact_button.show()
+
+func town_interact():
+ if not town:
+  town = true
+  for e in foes: e.queue_free()
+  foes.clear()
+  health.clear()
+  hit_time.clear()
+  windups.clear()
+  hero.position = Vector3(0,1,32)
+  quest_label.text = "ÖTÜKEN\nGüvenli bölge"
+  return
+ match interact_button.text:
+  "Demirci":
+   var before = upgrade
+   forge()
+   floating_text(hero.position,"Silah +%d" % upgrade if upgrade > before else "Altın veya cevher yetersiz",Color("#ffd27a"))
+  "Şifacı":
+   hp = 100
+   floating_text(hero.position,"Can yenilendi",Color("#88ee99"))
+  "Tüccar":
+   toggle_bag()
+  "Altay Ormanları":
+   town = false
+   hero.position = Vector3(0,1,25)
+   quest_label.text = "ALTAY ORMANI\nKurtları avla | Ötüken kapısı: güney"
+   for i in range(12): spawn()
