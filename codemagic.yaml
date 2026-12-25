@@ -7,13 +7,13 @@ workflows:
       - name: Install Godot and templates
         script: |
           set -euo pipefail
-          BASE=https://github.com/godotengine/godot/releases/download/4.4.1-stable
-          curl -fL --retry 3 "$BASE/Godot_v4.4.1-stable_macos.universal.zip" -o editor.zip
+          BASE=https://github.com/godotengine/godot/releases/download/4.6.2-stable
+          curl -fL --retry 3 "$BASE/Godot_v4.6.2-stable_macos.universal.zip" -o editor.zip
           unzip -q editor.zip
-          curl -fL --retry 3 "$BASE/Godot_v4.4.1-stable_export_templates.tpz" -o templates.zip
+          curl -fL --retry 3 "$BASE/Godot_v4.6.2-stable_export_templates.tpz" -o templates.zip
           unzip -q templates.zip
           mkdir -p "$HOME/Library/Application Support/Godot/export_templates"
-          mv templates "$HOME/Library/Application Support/Godot/export_templates/4.4.1.stable"
+          mv templates "$HOME/Library/Application Support/Godot/export_templates/4.6.2.stable"
       - name: Import and export unsigned Xcode project
         script: |
           set -euo pipefail
