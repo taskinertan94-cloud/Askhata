@@ -1,4 +1,4 @@
-name: ASHKARA native IPA test
+name: ASHKARA native IPA macOS 15
 on:
   push:
     branches: [ashkara-godot]
