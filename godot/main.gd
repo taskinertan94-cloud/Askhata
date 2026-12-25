@@ -159,7 +159,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.5b | Gök Alp"
+ hint.text = "ASHKARA V1.6a | Gök Alp"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
@@ -246,7 +246,10 @@ func _unhandled_input(event):
     movement = Vector2.ZERO
    if event.index == attack_finger: attack_finger = -1
 
+var transitioning := false
+
 func _process(delta):
+ if transitioning: return
  if is_instance_valid(bag) and bag.visible: return
  knob.position = Vector2(65,280)+movement*35
  attack_pad.modulate = Color(1,0.7,0.4) if attack_finger != -1 else Color.WHITE
@@ -968,20 +971,65 @@ func town_blocked(pos: Vector3) -> bool:
   if rect.has_point(Vector2(pos.x,pos.z)): return true
  return false
 
+func fade_region(to_town: bool):
+ transitioning = true
+ movement = Vector2.ZERO
+ finger = -1
+ attack_finger = -1
+ var layer = CanvasLayer.new()
+ layer.layer = 100
+ add_child(layer)
+ var shade = ColorRect.new()
+ layer.add_child(shade)
+ shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ shade.color = Color(0,0,0,0)
+ var fade = create_tween()
+ fade.tween_property(shade,"color:a",1.0,0.3)
+ await fade.finished
+ for e in foes: e.queue_free()
+ foes.clear()
+ health.clear()
+ hit_time.clear()
+ windups.clear()
+ town = to_town
+ hero.position = Vector3(0,1,32) if town else Vector3(0,1,23)
+ quest_label.text = "ÖTÜKEN | Güvenli bölge" if town else "ALTAY ORMANI | Kurtları avla"
+ if not town:
+  for i in range(12): spawn()
+ transitioning = false
+ await get_tree().process_frame
+ transitioning = true
+ var reveal = create_tween()
+ reveal.tween_property(shade,"color:a",0.0,0.45)
+ await reveal.finished
+ layer.queue_free()
+ transitioning = false
+
 func update_town_interaction():
  if not is_instance_valid(interact_button): return
  interact_button.hide()
  if town:
+  if hero.position.z < 34 and absf(hero.position.x) < 5:
+   interact_button.text = "Altay Ormanları"
+   interact_button.show()
+   return
   for key in town_npcs:
    if hero.position.distance_to(town_npcs[key]) < 2.8:
     interact_button.text = key
     interact_button.show()
     return
- elif hero.position.distance_to(Vector3(0,1,26)) < 3:
+ elif hero.position.distance_to(Vector3(0,1,26)) < 5:
   interact_button.text = "Ötüken"
   interact_button.show()
 
 func town_interact():
+ if transitioning: return
+ if not town:
+  await fade_region(true)
+  return
+ if interact_button.text == "Altay Ormanları":
+  await fade_region(false)
+  return
  if not town:
   town = true
   for e in foes: e.queue_free()
