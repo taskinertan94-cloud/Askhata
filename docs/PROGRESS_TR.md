@@ -12,3 +12,8 @@
 - 3393ef54c372cf0352da5bfa442f322d4864cd17: gerçek model ekleme sonucu, animasyon klip sayısı, eksik/geçersiz model ve çevre sınır hatası için tekilleştirilmiş ASHKARA_ASSET logları eklendi; mesh içermeyen karakter sahnesi reddediliyor.
 - Statik değişiklik hedefleri kaynakta eşleşti; GitHub yazma başarılı. Godot derleme ve çalışma zamanı logları henüz doğrulanmadı. Gerçek iPhone testi yok. Ana yayın korunuyor.
 - Sonraki paket: sabit seviye bölgeleri, lisanslı varlıkların gerçek entegrasyonu ve ayrı dal CI testi.
+
+## 2026-12-25 22:49 UTC
+- dd0abbbcf7a1f7a8d537214b56eab14e84e03ca0: düşman seviyesi artık oyuncu seviyesine değil doğduğu z koordinatına bağlı; 1–10 sınırı, sabit maksimum HP, seviyeye bağlı hasar ve XP, 99 oyuncu seviye sınırı eklendi. Etiket ve hedef barı düşmanın gerçek değerini gösterir. Bu geçici koordinat kuralıdır; on doğal alt bölgenin ve bossun tamamlandığı anlamına gelmez.
+- Sekiz kaynak değişikliği tekil eşleşme kontrolünden geçti; commit başarılı. Derleme, çalışma zamanı ve gerçek iPhone testi henüz yok. Ana yayın değiştirilmedi.
+- Sonraki paket: gerçek varlık entegrasyonu, sabit bölge doğum noktaları ve ayrı dal testleri.
