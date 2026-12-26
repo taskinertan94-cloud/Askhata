@@ -910,7 +910,6 @@ func build_forest_detail():
   if p.z > 27 and absf(p.x) < 14: continue
   if p.length() < 5 or absf(p.x+sin(p.z*0.18)*2) < 3: continue
   var h = rng.randf_range(0.75,1.35)
-  if place_scenery("tree",p,4.8*h,rng.randf()*TAU): continue
   trunks.append(Transform3D(Basis.IDENTITY.scaled(Vector3(h,h,h)),p+Vector3.UP*2.25*h))
   for layer in range(6):
    var radius = (1.55-layer*0.20)*h
