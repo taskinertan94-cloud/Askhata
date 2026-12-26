@@ -54,3 +54,6 @@
 
 ## 2026-12-26 13:49 UTC
 - 652772aed9f68f78fc67c6a553ebb7ea139eb29b: şehir/orman geçişinde kararma boyunca işlem ve yeni dokunma kilidi korunuyor; kamera açılmadan yeni konuma taşınıyor; geçiş sonunda dokunma durumları sıfırlanıyor ve ASHKARA_REGION logu yazılıyor. Dört tekil kaynak eşleşmesi kontrol edildi; GitHub yazma başarılı. Çalışma zamanı, derleme, canlı yayın ve gerçek iPhone testi yapılmadı. Ana yayın değiştirilmedi. Gerçek model ve doğal arazi doğrulaması bekliyor. Sonraki iş: geçişte bekleyen mermi/yetenek etkileri ve gerçek varlık entegrasyonu.
+
+## 2026-12-26 14:49 UTC
+- 3e7ec377d097817c34d9fbfe8fada28f7858a417: düşman geri dönüşü doğum noktasına ulaşana kadar sürüyor; takip menzili dışına çıkıldığında dönüş başlıyor ve dönüş sırasında yeni saldırı başlatılmıyor. Önceki sınırda ileri-geri salınım ihtimali kaynak incelemesinde belirlendi. İki tekil kaynak eşleşmesi kontrol edildi, commit başarılı. Godot derleme ve çalışma zamanı testi yapılmadı; gerçek iPhone testi yok. Ana yayın bu çalışmada değiştirilmedi. Gerçekçi model ve doğal arazi doğrulaması hâlâ bekliyor.
