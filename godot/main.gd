@@ -325,14 +325,17 @@ func _process(delta):
      hurt_cd = 0.25
      floating_text(hero.position,str(-int(maxf(1,5+int(e.get_meta("enemy_level",1))*2-defense_bonus()*0.3))),Color("#ff7777"))
     hit_time[e] = 1.4
-  elif e.position.distance_to(e.get_meta("home_position",e.position)) > 10 or town:
+  elif e.position.distance_to(e.get_meta("home_position",e.position)) >= 9.95 or town:
    windups[e] = 0.0
    e.position = e.position.move_toward(e.get_meta("home_position",e.position),3.0*delta)
    animate_legs(e,Time.get_ticks_msec()*0.014,0.45)
   elif d < 12 and d > 1.5:
    var toward = hero.position-e.position
    e.rotation.y = atan2(toward.x,toward.z)
-   e.position = e.position.move_toward(hero.position,2.1*delta)
+   var home: Vector3 = e.get_meta("home_position",e.position)
+   var pursuit := e.position.move_toward(hero.position,2.1*delta)
+   var offset_from_home := pursuit-home
+   e.position = home+offset_from_home.limit_length(10.0)
    animate_legs(e,Time.get_ticks_msec()*0.014,0.45)
   else:
    animate_legs(e,0,0)
