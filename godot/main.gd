@@ -211,12 +211,13 @@ func spawn():
  for i in range(1,10):
   if i == 9 and counts[i] >= 1: continue
   if counts[i] < counts[zone]: zone = i
- var center := Vector3(sin(float(zone)*1.8)*12.0,1,24.0-float(zone)*7.0)
+ var center := zone_center(zone)
  var e = shape(CapsuleMesh.new(),center+Vector3(randf_range(-3,3),0,randf_range(-2,2)),Color("#873e32"))
  e.set_meta("zone_index",zone)
  e.set_meta("home_position",e.position)
  e.material_override = invisible_material()
  var species: String = ["wolf","boar","wolf","goblin","spider","bear","orc","wolf","goblin","wolf"][zone]
+ e.set_meta("zone_name", zone_name(zone))
  if not attach_asset(e,"res://assets/"+species+".glb"):
   species = "wolf"
   if not attach_asset(e,"res://assets/wolf.glb"): build_wolf(e)
@@ -297,6 +298,8 @@ func _process(delta):
  if not town or not town_blocked(next_pos): hero.position = next_pos
  if town: hero.position.z = clampf(hero.position.z,28,48)
  update_town_interaction()
+ if not town:
+  quest_label.text = "ALTAY ORMANLARI | " + zone_name(nearest_zone(hero.position))
  hero.position.x = clampf(hero.position.x,-48,48)
  hero.position.z = clampf(hero.position.z,-48,48)
  if (attack_finger != -1 or Input.is_key_pressed(KEY_SPACE)) and cooldown <= 0:
@@ -1040,7 +1043,7 @@ func fade_region(to_town: bool):
  windups.clear()
  town = to_town
  hero.position = Vector3(0,1,32) if town else Vector3(0,1,23)
- quest_label.text = "ÖTÜKEN | Güvenli bölge" if town else "ALTAY ORMANI | Kurtları avla"
+ quest_label.text = "ÖTÜKEN | Güvenli bölge" if town else "ALTAY ORMANLARI | Kurt İnleri"
  if not town:
   for i in range(12): spawn()
  transitioning = false
@@ -1102,3 +1105,20 @@ func town_interact():
    hero.position = Vector3(0,1,25)
    quest_label.text = "ALTAY ORMANI\nKurtları avla | Ötüken kapısı: güney"
    for i in range(12): spawn()
+
+
+func zone_center(index: int) -> Vector3:
+ return Vector3(sin(float(index)*1.8)*12.0,1,24.0-float(index)*7.0)
+
+func zone_name(index: int) -> String:
+ return ["Kurt İnleri","Yaban Domuzu Bölgesi","Kurt Sürüsü","Orman Eşkıyaları","Bataklık Kenarı","Ayı Mağarası","Karanlık Koruluk","Etçiller Vadisi","Eski Tapınak","Ulu Kurt\u0027un İni"][clampi(index,0,9)]
+
+func nearest_zone(pos: Vector3) -> int:
+ var best := INF
+ var index := 0
+ for i in range(10):
+  var distance := pos.distance_squared_to(zone_center(i))
+  if distance < best:
+   best = distance
+   index = i
+ return index
