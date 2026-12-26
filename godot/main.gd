@@ -207,10 +207,12 @@ func spawn():
  for existing in foes:
   counts[int(existing.get_meta("zone_index",0))] += 1
  for i in range(1,10):
+  if i == 9 and counts[i] >= 1: continue
   if counts[i] < counts[zone]: zone = i
  var center := Vector3(sin(float(zone)*1.8)*12.0,1,24.0-float(zone)*7.0)
  var e = shape(CapsuleMesh.new(),center+Vector3(randf_range(-3,3),0,randf_range(-2,2)),Color("#873e32"))
  e.set_meta("zone_index",zone)
+ e.set_meta("home_position",e.position)
  e.material_override = invisible_material()
  var species: String = ["wolf","boar","wolf","goblin","spider","bear","orc","wolf","goblin","wolf"][zone]
  if not attach_asset(e,"res://assets/"+species+".glb"):
@@ -306,11 +308,15 @@ func _process(delta):
   if float(windups[e]) > 0:
    windups[e] = maxf(0,float(windups[e])-delta)
    if float(windups[e]) == 0:
-    if d <= 2.2 and hurt_cd <= 0:
+    if not town and d <= 2.2 and hurt_cd <= 0:
      hp -= maxf(1,5+int(e.get_meta("enemy_level",1))*2-defense_bonus()*0.3)
      hurt_cd = 0.25
      floating_text(hero.position,str(-int(maxf(1,5+int(e.get_meta("enemy_level",1))*2-defense_bonus()*0.3))),Color("#ff7777"))
     hit_time[e] = 1.4
+  elif e.position.distance_to(e.get_meta("home_position",e.position)) > 10 or town:
+   windups[e] = 0.0
+   e.position = e.position.move_toward(e.get_meta("home_position",e.position),3.0*delta)
+   animate_legs(e,Time.get_ticks_msec()*0.014,0.45)
   elif d < 12 and d > 1.5:
    var toward = hero.position-e.position
    e.rotation.y = atan2(toward.x,toward.z)
@@ -322,7 +328,7 @@ func _process(delta):
   if tag:
    tag.text = "%s | Lv %d\n%d/%d" % [e.get_meta("species","Kurt"),int(e.get_meta("enemy_level",1)),int(health[e]),int(e.get_meta("max_hp",43))]
   hit_time[e] -= delta
-  if d <= 1.6 and hit_time[e] <= 0 and float(windups[e]) == 0:
+  if not town and d <= 1.6 and hit_time[e] <= 0 and float(windups[e]) == 0:
    var toward = hero.position-e.position
    e.rotation.y = atan2(toward.x,toward.z)
    windups[e] = 0.45
