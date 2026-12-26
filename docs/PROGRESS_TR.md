@@ -51,3 +51,6 @@
 ## 2026-12-26 12:49 UTC — kayıt dayanıklılığı
 - c7ad195b7f644a604476af221179b103eb3768f8: mevcut JSON alanları korunarak geçici dosyaya yazma, JSON doğrulama, önceki geçerli kaydı yedekleme ve ana kayıt okunamazsa yedekten açma eklendi. Yazma/yeniden adlandırma hataları loglanıyor. İki tekil kaynak eşleşmesi kontrol edildi; commit başarılı.
 - Godot 4.4 komut satırı referansı incelendi: https://docs.godotengine.org/en/4.4/tutorials/editor/command_line_tutorial.html . Derleme, kayıt kurtarma çalışma zamanı ve Safari IndexedDB kalıcılığı henüz test edilmedi; gerçek iPhone testi yok. Bu çalışma ana yayın workflow'una dokunmadı. Gerçek model ve doğal arazi doğrulaması bekliyor.
+
+## 2026-12-26 13:49 UTC
+- 652772aed9f68f78fc67c6a553ebb7ea139eb29b: şehir/orman geçişinde kararma boyunca işlem ve yeni dokunma kilidi korunuyor; kamera açılmadan yeni konuma taşınıyor; geçiş sonunda dokunma durumları sıfırlanıyor ve ASHKARA_REGION logu yazılıyor. Dört tekil kaynak eşleşmesi kontrol edildi; GitHub yazma başarılı. Çalışma zamanı, derleme, canlı yayın ve gerçek iPhone testi yapılmadı. Ana yayın değiştirilmedi. Gerçek model ve doğal arazi doğrulaması bekliyor. Sonraki iş: geçişte bekleyen mermi/yetenek etkileri ve gerçek varlık entegrasyonu.
