@@ -47,3 +47,7 @@
 
 ## 2026-12-26 11:49 UTC
 - 146c7143eced9073a545c4c5ab5aafd75c0f7e45: düşman takip konumu doğum merkezinden 10 birimle sınırlandı, sınırda geri dönüş tetikleniyor. Kaynak eşleşmesi ve commit doğrulandı; çalışma zamanı testi yok. Gerçek GLB ve doğal arazi doğrulanmadı. Bu çalışma yayın workflow'una dokunmadı. iPhone testi yok.
+
+## 2026-12-26 12:49 UTC — kayıt dayanıklılığı
+- c7ad195b7f644a604476af221179b103eb3768f8: mevcut JSON alanları korunarak geçici dosyaya yazma, JSON doğrulama, önceki geçerli kaydı yedekleme ve ana kayıt okunamazsa yedekten açma eklendi. Yazma/yeniden adlandırma hataları loglanıyor. İki tekil kaynak eşleşmesi kontrol edildi; commit başarılı.
+- Godot 4.4 komut satırı referansı incelendi: https://docs.godotengine.org/en/4.4/tutorials/editor/command_line_tutorial.html . Derleme, kayıt kurtarma çalışma zamanı ve Safari IndexedDB kalıcılığı henüz test edilmedi; gerçek iPhone testi yok. Bu çalışma ana yayın workflow'una dokunmadı. Gerçek model ve doğal arazi doğrulaması bekliyor.
