@@ -53,10 +53,11 @@ var quest_label: Label
 var town_npcs := {}
 var town_blocks: Array[Rect2] = []
 func _ready():
- var file = FileAccess.open("user://save.json", FileAccess.READ)
- if file:
-  var d = JSON.parse_string(file.get_as_text())
-  if d is Dictionary:
+ var d = read_save_data("user://save.json")
+ if not d is Dictionary:
+  d = read_save_data("user://save.backup.json")
+ if d is Dictionary:
+  if not d.is_empty():
    gold = int(d.get("gold",0))
    ore = int(d.get("ore",0))
    xp = int(d.get("xp",0))
@@ -503,9 +504,32 @@ func forge():
   ore -= int(cost/2.0)
   upgrade += 1
   save_game()
+func read_save_data(path: String) -> Variant:
+ var f = FileAccess.open(path, FileAccess.READ)
+ if f == null: return null
+ return JSON.parse_string(f.get_as_text())
+
 func save_game():
- var f = FileAccess.open("user://save.json",FileAccess.WRITE)
- if f: f.store_string(JSON.stringify({"gold":gold,"ore":ore,"xp":xp,"level":level,"upgrade":upgrade,"inventory":inventory,"equipped":equipped,"weapon_mode":weapon_mode}))
+ var payload = JSON.stringify({"gold":gold,"ore":ore,"xp":xp,"level":level,"upgrade":upgrade,"inventory":inventory,"equipped":equipped,"weapon_mode":weapon_mode})
+ var f = FileAccess.open("user://save.tmp.json", FileAccess.WRITE)
+ if f == null:
+  push_warning("ASHKARA_SAVE: temporary file open failed")
+  return
+ f.store_string(payload)
+ f.flush()
+ var write_error = f.get_error()
+ f.close()
+ if write_error != OK or not read_save_data("user://save.tmp.json") is Dictionary:
+  push_warning("ASHKARA_SAVE: temporary file validation failed")
+  return
+ if read_save_data("user://save.json") is Dictionary:
+  var backup_error = DirAccess.copy_absolute("user://save.json", "user://save.backup.json")
+  if backup_error != OK:
+   push_warning("ASHKARA_SAVE: backup failed")
+   return
+ var rename_error = DirAccess.rename_absolute("user://save.tmp.json", "user://save.json")
+ if rename_error != OK:
+  push_warning("ASHKARA_SAVE: replacement failed")
 
 func invisible_material() -> StandardMaterial3D:
  var mat = StandardMaterial3D.new()
