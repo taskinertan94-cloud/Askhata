@@ -60,7 +60,7 @@ func _ready():
    gold = int(d.get("gold",0))
    ore = int(d.get("ore",0))
    xp = int(d.get("xp",0))
-   level = maxi(1,int(d.get("level",1)))
+   level = clampi(int(d.get("level",1)),1,99)
    upgrade = clampi(int(d.get("upgrade",0)),0,20)
    weapon_mode = clampi(int(d.get("weapon_mode",0)),0,1)
    if d.get("inventory",[]) is Array: inventory = d.get("inventory",[])
@@ -465,9 +465,10 @@ func strike(radius: float, damage: float, single_target: MeshInstance3D = null, 
    xp += maxi(1, 8 + int(e.get_meta("enemy_level",1))*4 - maxi(0,level-int(e.get_meta("enemy_level",1)))*3)
    if randf() < 0.35 and inventory.size() < 40:
     drop_item(e.position)
-   if level < 99 and xp >= level*100:
+   while level < 99 and xp >= level*100:
     xp -= level*100
     level += 1
+   if level == 99: xp = mini(xp,level*100)
    save_game()
  while foes.size()<12: spawn()
 func floating_text(pos: Vector3, value: String, tint: Color):
