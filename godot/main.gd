@@ -87,6 +87,7 @@ func _ready():
  hero = shape(CapsuleMesh.new(),Vector3(0,1,0),Color("#c3a675"))
  hero.material_override = invisible_material()
  if not attach_asset(hero,"res://assets/alp.glb"):
+  report_asset("res://assets/alp.glb", "FALLBACK_GEOMETRY")
   build_alp(hero)
  build_weapon_visuals()
  camera = Camera3D.new()
@@ -123,7 +124,7 @@ func _ready():
  skill_button = round_skill(ui,"GÖK",Vector2(765,245),func():
   if skill_cd <= 0:
    skill_cd = 8
-   strike(6,35+upgrade*5+attack_bonus()))
+   strike(6,35+upgrade*5+attack_bonus(),null,0.0,true))
  button(ui,"Çanta",Vector2(810,12),toggle_bag)
  weapon_button = button(ui,"HANÇER",Vector2(610,12),switch_weapon)
  weapon_button.size = Vector2(110,42)
@@ -219,8 +220,10 @@ func spawn():
  var species: String = ["wolf","boar","wolf","goblin","spider","bear","orc","wolf","goblin","wolf"][zone]
  e.set_meta("zone_name", zone_name(zone))
  if not attach_asset(e,"res://assets/"+species+".glb"):
-  species = "wolf"
-  if not attach_asset(e,"res://assets/wolf.glb"): build_wolf(e)
+  report_asset("res://assets/"+species+".glb", "FALLBACK_WOLF")
+  if not attach_asset(e,"res://assets/wolf.glb"):
+   report_asset("res://assets/"+species+".glb", "FALLBACK_GEOMETRY")
+   build_wolf(e)
  e.set_meta("species",{"wolf":"Kurt","bear":"Ayı","boar":"Yaban Domuzu","deer":"Geyik","goblin":"Orman İyesi","orc":"Kara Muhafız","spider":"Dev Örümcek"}[species])
  var tag = Label3D.new()
  tag.name = "EnemyTag"
@@ -426,12 +429,12 @@ func shoot_arrow():
  tween.tween_callback(arrow.queue_free)
  strike(distance+0.1,0.0, target, 18+upgrade*4+gear_bonus("Silah"))
 
-func strike(radius: float, damage: float, single_target: MeshInstance3D = null, arrow_damage: float = 0.0):
+func strike(radius: float, damage: float, single_target: MeshInstance3D = null, arrow_damage: float = 0.0, magic: bool = false):
  if town: return
  if single_target != null:
   damage = arrow_damage
  swing = 1.0
- play_model(hero,["attack","slash","sword"] if single_target == null else ["shoot","bow","attack"])
+ play_model(hero,["spell","cast","magic"] if magic else (["attack","slash","sword"] if single_target == null else ["shoot","bow","attack"]))
  var ring = TorusMesh.new()
  ring.inner_radius = radius*0.85
  ring.outer_radius = radius
