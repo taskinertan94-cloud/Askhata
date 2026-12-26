@@ -44,3 +44,6 @@
 
 ## 2026-12-26 10:49 UTC
 - 15c1715cb9626bc1d715f34ca9f4dba656f10606: şehirde büyü kullanımı bekleme süresini tüketmez; atılma dünya sınırlarında kalır; şehirde ölüm halinde doğum konumu şehir içinde tutulur. Üç tekil kaynak eşleşmesi kontrol edildi, commit başarılı. Godot derleme ve çalışma zamanı testi yapılmadı; gerçek iPhone testi yok. Gerçek GLB ve doğal arazi doğrulaması bekliyor. Bu çalışmada yayın dosyalarına dokunulmadı.
+
+## 2026-12-26 11:49 UTC
+- 146c7143eced9073a545c4c5ab5aafd75c0f7e45: düşman takip konumu doğum merkezinden 10 birimle sınırlandı, sınırda geri dönüş tetikleniyor. Kaynak eşleşmesi ve commit doğrulandı; çalışma zamanı testi yok. Gerçek GLB ve doğal arazi doğrulanmadı. Bu çalışma yayın workflow'una dokunmadı. iPhone testi yok.
