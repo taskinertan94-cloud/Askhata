@@ -35,3 +35,9 @@
 
 ## 2026-12-26 07:49 UTC
 - 8715c7008424cf82a9b845b79764ed10162dec11: eski kayıtların seviyesi 1–99 aralığına alındı, birden fazla seviye atlamaya yetecek XP işleniyor ve 99. seviyede XP sınırlandırılıyor. İki tekil kaynak eşleşmesi kontrol edildi; GitHub yazma başarılı. Derleme, gerçek model ve iPhone testi henüz doğrulanmadı. Ana yayın değişmedi.
+
+## 2026-12-26 — animasyon ve varlık denetimi
+- main.tscn ve main.gd okundu. Mevcut sahne dinamik Node3D; on bölge merkezi ve Ötüken mevcut, ancak gerçek model yüklenmediğinde geometrik yedek kullanılıyor.
+- fde8d6d23e47f50bc14745a7f88523e22d0f0cb2: büyü için ayrı animasyon araması (spell/cast/magic), karakter ve düşman yedeklerinin açık loglanması. Mevcut kayıt formatı ve yayın dalı değiştirilmedi.
+- CC0 aday: https://godotengine.org/asset-library/asset/3690 rigli erkek temel mesh; zırh ve animasyon gerektirir, final model değildir. https://godotengine.org/asset-library/asset/5235 animasyonlu fakat Godot 4.6+ gerektirir, mevcut 4.4.1 motoruna doğrudan eklenmez. https://godotengine.org/asset-library/asset/2129 stilize olduğundan gerçekçi final hedefini karşılamaz. İndirme ve entegrasyon doğrulanmadı.
+- Derleme ve iPhone testi yapılmadı; kod değişikliği çalışma zamanı doğrulaması bekliyor. Sonraki paket: gerçek GLB dosyası, rig ve animasyon klip denetimi; doğal harita geçişleri.
