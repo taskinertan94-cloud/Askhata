@@ -23,3 +23,7 @@
 
 ## 2026-12-26 03:49 UTC
 - d260a9089e5594e59407ed6b377e53387978cbeb: Ulu Kurt aynı anda tek doğumla sınırlandı, düşmanlara doğum noktası ve 10 birim geri dönüş davranışı eklendi, şehirde düşman saldırı ve hasarı engellendi. Beş kaynak değişikliği tekil eşleşme kontrolünden geçti; GitHub yazma başarılı. Çalışma zamanı davranışı ve derleme henüz test edilmedi; gerçek iPhone testi yok. Ana yayın değiştirilmedi. Gerçek modeller ve doğal arazi hâlâ eksik; sonraki bağımsız paketler devam etmeli.
+
+## 2026-12-26 05:49 UTC
+- de2cb948cd0b1001d067a3bb62b482cafa482853: hançer/yay seçimi eski kayıtlarla uyumlu şekilde saklanıyor, açılışta düğme ve silah görselleri eşitleniyor; demirci yükseltmesi kayıt yüklemesinde 0–20 aralığına sınırlanıyor. Büyü mevcut ayrı yetenek olarak korunuyor. Dört tekil kaynak eşleşmesi kontrol edildi, GitHub yazma başarılı. Derleme ve cihaz testi yok.
+- Godot 4.4 web teknik referansı: https://docs.godotengine.org/en/4.4/tutorials/export/exporting_for_web.html — Compatibility ve tek iş parçacıklı web hedefi korunmalı. Safari performansı ve kalıcı çevrimdışı depolama doğrulanmadan 4–6 GB teslim sözü verilmez. Native iOS için macOS/Xcode gerekliliği: https://docs.godotengine.org/en/latest/tutorials/export/exporting_for_ios.html . Ana yayın değiştirilmedi. Gerçek modeller ve doğal arazi henüz doğrulanmadı.
