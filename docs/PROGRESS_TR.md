@@ -27,3 +27,8 @@
 ## 2026-12-26 05:49 UTC
 - de2cb948cd0b1001d067a3bb62b482cafa482853: hançer/yay seçimi eski kayıtlarla uyumlu şekilde saklanıyor, açılışta düğme ve silah görselleri eşitleniyor; demirci yükseltmesi kayıt yüklemesinde 0–20 aralığına sınırlanıyor. Büyü mevcut ayrı yetenek olarak korunuyor. Dört tekil kaynak eşleşmesi kontrol edildi, GitHub yazma başarılı. Derleme ve cihaz testi yok.
 - Godot 4.4 web teknik referansı: https://docs.godotengine.org/en/4.4/tutorials/export/exporting_for_web.html — Compatibility ve tek iş parçacıklı web hedefi korunmalı. Safari performansı ve kalıcı çevrimdışı depolama doğrulanmadan 4–6 GB teslim sözü verilmez. Native iOS için macOS/Xcode gerekliliği: https://docs.godotengine.org/en/latest/tutorials/export/exporting_for_ios.html . Ana yayın değiştirilmedi. Gerçek modeller ve doğal arazi henüz doğrulanmadı.
+
+## 2026-12-26
+- main.tscn ve main.gd incelendi. Mevcut sahne 100x100 düz zemin, on düşman bölgesi, iki silah modu ve ayrı GÖK yeteneği, şehir geçişi ve JSON kayıt içeriyor. Gerçek GLB yoksa geometrik fallback kullanılıyor; gerçekçilik doğrulanmış değil.
+- 3d42cc1f003319bffe4299abbb20718294155d1e: mevcut spawn merkezleri tek fonksiyona taşındı; on onaylı bölge adı ve konuma göre HUD etiketi eklendi. Bu harita geometrisinin tamamlandığı anlamına gelmez.
+- Kaynak incelemesi yapıldı; Godot derleme ve iPhone testi yapılmadı. Ana yayın değişmedi. Sonraki iş: gerçek varlık lisansları, arazi ve geçiş doğrulaması.
