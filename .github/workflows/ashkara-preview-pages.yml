@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: ashkara-godot
+          ref: ashkara-integrated
           path: godot-source
       - name: Install Godot
         run: |
@@ -89,6 +89,7 @@ jobs:
                   print("Optional texture unavailable:",asset,e)
           PY
       - name: Import realistic CC0 forest assets
+        continue-on-error: true
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y blender
