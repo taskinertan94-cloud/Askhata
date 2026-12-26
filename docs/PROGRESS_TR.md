@@ -20,3 +20,6 @@
 
 ## 2026-12-26 02:49 UTC
 - 705ced30f3196bac3e525e2b80a7a1bc2a53e9aa: on sabit doğum bölgesi, bölgeye bağlı tür ve seviye, ön Ulu Kurt karşılaşması (1.8 ölçek, 4 kat HP). Mevcut 100x100 alan sınırlarında geçici merkezler; doğal arazi ve tekil boss henüz tamamlanmadı. Dört kaynak değişikliği tekil eşleşme kontrolünden geçti; derleme ve cihaz testi yapılmadı. Eksik gerçek modeller için mevcut fallback sürüyor, başarı sayılmıyor. Ana yayın korunuyor.
+
+## 2026-12-26 03:49 UTC
+- d260a9089e5594e59407ed6b377e53387978cbeb: Ulu Kurt aynı anda tek doğumla sınırlandı, düşmanlara doğum noktası ve 10 birim geri dönüş davranışı eklendi, şehirde düşman saldırı ve hasarı engellendi. Beş kaynak değişikliği tekil eşleşme kontrolünden geçti; GitHub yazma başarılı. Çalışma zamanı davranışı ve derleme henüz test edilmedi; gerçek iPhone testi yok. Ana yayın değiştirilmedi. Gerçek modeller ve doğal arazi hâlâ eksik; sonraki bağımsız paketler devam etmeli.
