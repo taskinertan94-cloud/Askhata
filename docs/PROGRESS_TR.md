@@ -60,3 +60,7 @@
 
 ## 2026-12-26 15:49 UTC
 - 54cf1b590c322fc29565fb2e59d872c4b9b662f0: saldırı geri itmesi düşmanın 10 birimlik doğum alanıyla sınırlandı; altın ödülü düşman seviyesine göre 5–14, 10. seviye boss cevheri 2 olarak ayarlandı. İki tekil kaynak eşleşmesi kontrol edildi, GitHub yazma başarılı. Ekonomi değerleri geçici denge kararıdır. Derleme, gerçek model ve iPhone testi yapılmadı; ana yayın değiştirilmedi. Gerçekçi varlık entegrasyonu ve doğal arazi açık işlerdir.
+
+## 2026-12-26 17:49 UTC
+- b789118ee6c9ee7e11f59b8244f250c45fd2eb3a: çevre GLB sınır hesabı kök MeshInstance3D nesnelerini de kapsıyor; boş mesh ve Node3D olmayan ara düğümler güvenli işleniyor. Kaynak geri okuma kontrolü: başarılı. Bu gerçek varlık entegrasyonu veya çalışma zamanı testi değildir.
+- Ana yayın değiştirilmedi. Godot derleme, gerçek model yükleme ve iPhone testi henüz doğrulanmadı. Sonraki paket: lisanslı gerçek GLB ve animasyon doğrulaması, doğal arazi.
