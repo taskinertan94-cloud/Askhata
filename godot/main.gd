@@ -123,6 +123,7 @@ func _ready():
  status.add_theme_font_size_override("font_size",14)
  skill_button = round_skill(ui,"GÖK",Vector2(765,245),func():
   if skill_cd <= 0:
+   if town: return
    skill_cd = 8
    strike(6,35+upgrade*5+attack_bonus(),null,0.0,true))
  button(ui,"Çanta",Vector2(810,12),toggle_bag)
@@ -133,7 +134,10 @@ func _ready():
  dash_button = round_skill(ui,"ATIL",Vector2(840,205),func():
   if dash_cd <= 0:
    dash_cd = 5
-   if not town: hero.position += Vector3(sin(hero.rotation.y),0,cos(hero.rotation.y))*4)
+   if not town:
+    hero.position += Vector3(sin(hero.rotation.y),0,cos(hero.rotation.y))*4
+    hero.position.x = clampf(hero.position.x,-48,48)
+    hero.position.z = clampf(hero.position.z,-48,48))
  heal_button = round_skill(ui,"ŞİFA",Vector2(765,345),func():
   if heal_cd <= 0:
    heal_cd = 20
@@ -345,7 +349,7 @@ func _process(delta):
    floating_text(e.position,"!",Color("#ff9b50"))
  if hp <= 0:
   hp = 100
-  hero.position = Vector3(0,1,26)
+  hero.position = Vector3(0,1,39) if town else Vector3(0,1,26)
   gold = maxi(0,gold-10)
   save_game()
  camera.position = hero.position+Vector3(10,15,10)
