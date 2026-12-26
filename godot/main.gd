@@ -61,7 +61,8 @@ func _ready():
    ore = int(d.get("ore",0))
    xp = int(d.get("xp",0))
    level = maxi(1,int(d.get("level",1)))
-   upgrade = int(d.get("upgrade",0))
+   upgrade = clampi(int(d.get("upgrade",0)),0,20)
+   weapon_mode = clampi(int(d.get("weapon_mode",0)),0,1)
    if d.get("inventory",[]) is Array: inventory = d.get("inventory",[])
    if d.get("equipped",{}) is Dictionary: equipped = d.get("equipped",{})
  var ground = BoxMesh.new()
@@ -126,6 +127,7 @@ func _ready():
  button(ui,"Çanta",Vector2(810,12),toggle_bag)
  weapon_button = button(ui,"HANÇER",Vector2(610,12),switch_weapon)
  weapon_button.size = Vector2(110,42)
+ refresh_weapon_visuals()
  build_bag(ui)
  dash_button = round_skill(ui,"ATIL",Vector2(840,205),func():
   if dash_cd <= 0:
@@ -389,6 +391,10 @@ func build_weapon_visuals():
 
 func switch_weapon():
  weapon_mode = 1-weapon_mode
+ refresh_weapon_visuals()
+ save_game()
+
+func refresh_weapon_visuals():
  weapon_button.text = "HANÇER" if weapon_mode == 0 else "YAY"
  for side in [-1,1]:
   var dagger = hero.get_node_or_null("Dagger%d" % side) as Node3D
@@ -485,7 +491,7 @@ func forge():
   save_game()
 func save_game():
  var f = FileAccess.open("user://save.json",FileAccess.WRITE)
- if f: f.store_string(JSON.stringify({"gold":gold,"ore":ore,"xp":xp,"level":level,"upgrade":upgrade,"inventory":inventory,"equipped":equipped}))
+ if f: f.store_string(JSON.stringify({"gold":gold,"ore":ore,"xp":xp,"level":level,"upgrade":upgrade,"inventory":inventory,"equipped":equipped,"weapon_mode":weapon_mode}))
 
 func invisible_material() -> StandardMaterial3D:
  var mat = StandardMaterial3D.new()
