@@ -32,3 +32,6 @@
 - main.tscn ve main.gd incelendi. Mevcut sahne 100x100 düz zemin, on düşman bölgesi, iki silah modu ve ayrı GÖK yeteneği, şehir geçişi ve JSON kayıt içeriyor. Gerçek GLB yoksa geometrik fallback kullanılıyor; gerçekçilik doğrulanmış değil.
 - 3d42cc1f003319bffe4299abbb20718294155d1e: mevcut spawn merkezleri tek fonksiyona taşındı; on onaylı bölge adı ve konuma göre HUD etiketi eklendi. Bu harita geometrisinin tamamlandığı anlamına gelmez.
 - Kaynak incelemesi yapıldı; Godot derleme ve iPhone testi yapılmadı. Ana yayın değişmedi. Sonraki iş: gerçek varlık lisansları, arazi ve geçiş doğrulaması.
+
+## 2026-12-26 07:49 UTC
+- 8715c7008424cf82a9b845b79764ed10162dec11: eski kayıtların seviyesi 1–99 aralığına alındı, birden fazla seviye atlamaya yetecek XP işleniyor ve 99. seviyede XP sınırlandırılıyor. İki tekil kaynak eşleşmesi kontrol edildi; GitHub yazma başarılı. Derleme, gerçek model ve iPhone testi henüz doğrulanmadı. Ana yayın değişmedi.
