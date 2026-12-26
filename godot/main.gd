@@ -1033,7 +1033,6 @@ func build_town():
  for x in [-8,8]:
   for z in [34,44]:
    town_blocks.append(Rect2(Vector2(x-2.6,z-2.6),Vector2(5.2,5.2)))
-   if place_scenery("house",Vector3(x,0.35,z),4.5): continue
    town_piece(Vector3(x,1.6,z),Vector3(5,3.2,5),Color("#8c7960"))
    for side in [-1,1]:
     var roof = town_piece(Vector3(x+side*1.25,3.7,z),Vector3(3.1,0.35,5.8),Color("#53392d"))
