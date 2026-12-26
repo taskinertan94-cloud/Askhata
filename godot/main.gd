@@ -168,7 +168,7 @@ func _ready():
  var hint = Label.new()
  ui.add_child(hint)
  hint.position = Vector2(18,390)
- hint.text = "ASHKARA V1.6a | Gök Alp"
+ hint.text = "ASHKARA V1.6b | Gök Alp"
  hint.position = Vector2(350,402)
  xp_bar.size = Vector2(960,10)
  stick = pad(ui,"",Vector2(30,245),110)
