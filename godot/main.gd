@@ -259,6 +259,7 @@ func _input(event):
    movement = Vector2.ZERO
   if event.index == attack_finger: attack_finger = -1
 func _unhandled_input(event):
+ if transitioning: return
  if is_instance_valid(bag) and bag.visible: return
  if event is InputEventScreenTouch:
   if event.pressed:
@@ -1057,6 +1058,7 @@ func town_blocked(pos: Vector3) -> bool:
  return false
 
 func fade_region(to_town: bool):
+ if transitioning or town == to_town: return
  transitioning = true
  movement = Vector2.ZERO
  finger = -1
@@ -1081,14 +1083,17 @@ func fade_region(to_town: bool):
  quest_label.text = "ÖTÜKEN | Güvenli bölge" if town else "ALTAY ORMANLARI | Kurt İnleri"
  if not town:
   for i in range(12): spawn()
- transitioning = false
- await get_tree().process_frame
- transitioning = true
+ camera.position = hero.position+Vector3(10,15,10)
+ camera.look_at(hero.position)
  var reveal = create_tween()
  reveal.tween_property(shade,"color:a",0.0,0.45)
  await reveal.finished
  layer.queue_free()
+ movement = Vector2.ZERO
+ finger = -1
+ attack_finger = -1
  transitioning = false
+ print("ASHKARA_REGION ", "OTUKEN" if town else "ALTAY", " foes=", foes.size())
 
 func update_town_interaction():
  if not is_instance_valid(interact_button): return
