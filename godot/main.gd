@@ -202,11 +202,17 @@ func shape(mesh: Mesh, pos: Vector3, color: Color) -> MeshInstance3D:
  obj.position = pos
  return obj
 func spawn():
- var angle = randf()*TAU
- var distance = randf_range(9,24)
- var e = shape(CapsuleMesh.new(),Vector3(cos(angle)*distance,1,sin(angle)*distance),Color("#873e32"))
+ var zone := 0
+ var counts: Array[int] = [0,0,0,0,0,0,0,0,0,0]
+ for existing in foes:
+  counts[int(existing.get_meta("zone_index",0))] += 1
+ for i in range(1,10):
+  if counts[i] < counts[zone]: zone = i
+ var center := Vector3(sin(float(zone)*1.8)*12.0,1,24.0-float(zone)*7.0)
+ var e = shape(CapsuleMesh.new(),center+Vector3(randf_range(-3,3),0,randf_range(-2,2)),Color("#873e32"))
+ e.set_meta("zone_index",zone)
  e.material_override = invisible_material()
- var species = ["wolf","bear","boar","deer","goblin","orc","spider"].pick_random()
+ var species: String = ["wolf","boar","wolf","goblin","spider","bear","orc","wolf","goblin","wolf"][zone]
  if not attach_asset(e,"res://assets/"+species+".glb"):
   species = "wolf"
   if not attach_asset(e,"res://assets/wolf.glb"): build_wolf(e)
@@ -221,9 +227,12 @@ func spawn():
  tag.modulate = Color("#f3c6a0")
  e.add_child(tag)
  foes.append(e)
- var enemy_level := clampi(1 + int((24.0 - e.position.z) / 5.0), 1, 10)
+ var enemy_level := zone+1
+ if zone == 9:
+  e.set_meta("species","Ulu Kurt")
+  e.scale *= 1.8
  e.set_meta("enemy_level", enemy_level)
- e.set_meta("max_hp", 35 + enemy_level * 8)
+ e.set_meta("max_hp", (35 + enemy_level * 8) * (4 if zone == 9 else 1))
  health[e] = int(e.get_meta("max_hp"))
  hit_time[e] = 0.0
  windups[e] = 0.0
