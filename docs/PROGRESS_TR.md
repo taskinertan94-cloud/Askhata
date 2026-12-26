@@ -57,3 +57,6 @@
 
 ## 2026-12-26 14:49 UTC
 - 3e7ec377d097817c34d9fbfe8fada28f7858a417: düşman geri dönüşü doğum noktasına ulaşana kadar sürüyor; takip menzili dışına çıkıldığında dönüş başlıyor ve dönüş sırasında yeni saldırı başlatılmıyor. Önceki sınırda ileri-geri salınım ihtimali kaynak incelemesinde belirlendi. İki tekil kaynak eşleşmesi kontrol edildi, commit başarılı. Godot derleme ve çalışma zamanı testi yapılmadı; gerçek iPhone testi yok. Ana yayın bu çalışmada değiştirilmedi. Gerçekçi model ve doğal arazi doğrulaması hâlâ bekliyor.
+
+## 2026-12-26 15:49 UTC
+- 54cf1b590c322fc29565fb2e59d872c4b9b662f0: saldırı geri itmesi düşmanın 10 birimlik doğum alanıyla sınırlandı; altın ödülü düşman seviyesine göre 5–14, 10. seviye boss cevheri 2 olarak ayarlandı. İki tekil kaynak eşleşmesi kontrol edildi, GitHub yazma başarılı. Ekonomi değerleri geçici denge kararıdır. Derleme, gerçek model ve iPhone testi yapılmadı; ana yayın değiştirilmedi. Gerçekçi varlık entegrasyonu ve doğal arazi açık işlerdir.
