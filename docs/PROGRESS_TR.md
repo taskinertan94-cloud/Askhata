@@ -17,3 +17,6 @@
 - dd0abbbcf7a1f7a8d537214b56eab14e84e03ca0: düşman seviyesi artık oyuncu seviyesine değil doğduğu z koordinatına bağlı; 1–10 sınırı, sabit maksimum HP, seviyeye bağlı hasar ve XP, 99 oyuncu seviye sınırı eklendi. Etiket ve hedef barı düşmanın gerçek değerini gösterir. Bu geçici koordinat kuralıdır; on doğal alt bölgenin ve bossun tamamlandığı anlamına gelmez.
 - Sekiz kaynak değişikliği tekil eşleşme kontrolünden geçti; commit başarılı. Derleme, çalışma zamanı ve gerçek iPhone testi henüz yok. Ana yayın değiştirilmedi.
 - Sonraki paket: gerçek varlık entegrasyonu, sabit bölge doğum noktaları ve ayrı dal testleri.
+
+## 2026-12-26 02:49 UTC
+- 705ced30f3196bac3e525e2b80a7a1bc2a53e9aa: on sabit doğum bölgesi, bölgeye bağlı tür ve seviye, ön Ulu Kurt karşılaşması (1.8 ölçek, 4 kat HP). Mevcut 100x100 alan sınırlarında geçici merkezler; doğal arazi ve tekil boss henüz tamamlanmadı. Dört kaynak değişikliği tekil eşleşme kontrolünden geçti; derleme ve cihaz testi yapılmadı. Eksik gerçek modeller için mevcut fallback sürüyor, başarı sayılmıyor. Ana yayın korunuyor.
