@@ -327,10 +327,13 @@ func _process(delta):
      hurt_cd = 0.25
      floating_text(hero.position,str(-int(maxf(1,5+int(e.get_meta("enemy_level",1))*2-defense_bonus()*0.3))),Color("#ff7777"))
     hit_time[e] = 1.4
-  elif e.position.distance_to(e.get_meta("home_position",e.position)) >= 9.95 or town:
+  elif bool(e.get_meta("returning_home",false)) or e.position.distance_to(e.get_meta("home_position",e.position)) >= 9.95 or town or d >= 12.0:
    windups[e] = 0.0
-   e.position = e.position.move_toward(e.get_meta("home_position",e.position),3.0*delta)
-   animate_legs(e,Time.get_ticks_msec()*0.014,0.45)
+   var home_pos: Vector3 = e.get_meta("home_position",e.position)
+   e.position = e.position.move_toward(home_pos,3.0*delta)
+   var returning := e.position.distance_to(home_pos) > 0.1
+   e.set_meta("returning_home",returning)
+   animate_legs(e,Time.get_ticks_msec()*0.014,0.45 if returning else 0.0)
   elif d < 12 and d > 1.5:
    var toward = hero.position-e.position
    e.rotation.y = atan2(toward.x,toward.z)
@@ -345,7 +348,7 @@ func _process(delta):
   if tag:
    tag.text = "%s | Lv %d\n%d/%d" % [e.get_meta("species","Kurt"),int(e.get_meta("enemy_level",1)),int(health[e]),int(e.get_meta("max_hp",43))]
   hit_time[e] -= delta
-  if not town and d <= 1.6 and hit_time[e] <= 0 and float(windups[e]) == 0:
+  if not town and not bool(e.get_meta("returning_home",false)) and d <= 1.6 and hit_time[e] <= 0 and float(windups[e]) == 0:
    var toward = hero.position-e.position
    e.rotation.y = atan2(toward.x,toward.z)
    windups[e] = 0.45
