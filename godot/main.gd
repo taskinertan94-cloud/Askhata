@@ -980,13 +980,21 @@ func place_scenery(key: String, pos: Vector3, height: float, yaw: float = 0.0) -
   return false
  var bounds = AABB()
  var first = true
- for mesh in model.find_children("*","MeshInstance3D",true,false):
-  var transform := Transform3D.IDENTITY
-  var node: Node3D = mesh
-  while node != model:
-   transform = node.transform * transform
-   node = node.get_parent() as Node3D
-  var box: AABB = transform * mesh.get_aabb()
+ var meshes = model.find_children("*","MeshInstance3D",true,false)
+ if model is MeshInstance3D:
+  meshes.push_front(model)
+ for mesh in meshes:
+  if mesh.mesh == null:
+   continue
+  var relative := Transform3D.IDENTITY
+  var node: Node = mesh
+  while node != model and node != null:
+   if node is Node3D:
+    relative = node.transform * relative
+   node = node.get_parent()
+  if node != model:
+   continue
+  var box: AABB = relative * mesh.get_aabb()
   bounds = box if first else bounds.merge(box)
   first = false
  if first or bounds.size.y < 0.01:
