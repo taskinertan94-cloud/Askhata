@@ -41,3 +41,6 @@
 - fde8d6d23e47f50bc14745a7f88523e22d0f0cb2: büyü için ayrı animasyon araması (spell/cast/magic), karakter ve düşman yedeklerinin açık loglanması. Mevcut kayıt formatı ve yayın dalı değiştirilmedi.
 - CC0 aday: https://godotengine.org/asset-library/asset/3690 rigli erkek temel mesh; zırh ve animasyon gerektirir, final model değildir. https://godotengine.org/asset-library/asset/5235 animasyonlu fakat Godot 4.6+ gerektirir, mevcut 4.4.1 motoruna doğrudan eklenmez. https://godotengine.org/asset-library/asset/2129 stilize olduğundan gerçekçi final hedefini karşılamaz. İndirme ve entegrasyon doğrulanmadı.
 - Derleme ve iPhone testi yapılmadı; kod değişikliği çalışma zamanı doğrulaması bekliyor. Sonraki paket: gerçek GLB dosyası, rig ve animasyon klip denetimi; doğal harita geçişleri.
+
+## 2026-12-26 10:49 UTC
+- 15c1715cb9626bc1d715f34ca9f4dba656f10606: şehirde büyü kullanımı bekleme süresini tüketmez; atılma dünya sınırlarında kalır; şehirde ölüm halinde doğum konumu şehir içinde tutulur. Üç tekil kaynak eşleşmesi kontrol edildi, commit başarılı. Godot derleme ve çalışma zamanı testi yapılmadı; gerçek iPhone testi yok. Gerçek GLB ve doğal arazi doğrulaması bekliyor. Bu çalışmada yayın dosyalarına dokunulmadı.
