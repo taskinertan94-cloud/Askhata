@@ -465,7 +465,8 @@ func strike(radius: float, damage: float, single_target: MeshInstance3D = null, 
   health[e] -= damage
   floating_text(e.position,str(int(damage)),Color("#ffd27a"))
   var away = (e.position-hero.position).normalized()
-  e.position += away*0.35
+  var home: Vector3 = e.get_meta("home_position",e.position)
+  e.position = home + (e.position + away*0.35 - home).limit_length(10.0)
   if health[e]<=0:
    foes.remove_at(i)
    health.erase(e)
@@ -475,8 +476,9 @@ func strike(radius: float, damage: float, single_target: MeshInstance3D = null, 
    var death = create_tween()
    death.tween_property(e,"scale",Vector3.ZERO,0.4)
    death.tween_callback(e.queue_free)
-   gold += 5
-   ore += 1
+   var defeated_level := int(e.get_meta("enemy_level",1))
+   gold += 4 + defeated_level
+   ore += 2 if defeated_level == 10 else 1
    xp += maxi(1, 8 + int(e.get_meta("enemy_level",1))*4 - maxi(0,level-int(e.get_meta("enemy_level",1)))*3)
    if randf() < 0.35 and inventory.size() < 40:
     drop_item(e.position)
